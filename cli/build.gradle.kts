@@ -19,6 +19,11 @@ application {
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
+// Gradle 은 앱의 출력을 UTF-8 로 읽는다. 한국어 Windows 의 기본값(MS949)이면 한글이 깨진다
+tasks.named<JavaExec>("run") {
+    jvmArgs(application.applicationDefaultJvmArgs + listOf("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8"))
+}
+
 tasks.test {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }

@@ -22,6 +22,12 @@ JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에�
 ./gradlew :cli:installDist           # cli/build/install/devhaul/bin 에 실행 파일 생성
 ```
 
+한국어 Windows 의 PowerShell 에서 `:cli:run` 의 한글이 깨지면 그 터미널에서 아래를 한 번 실행한다. `chcp 65001` 을 따로 실행하면 다음 명령 전에 원래대로 돌아가 효과가 없다. `installDist` 로 만든 실행 파일은 그대로 써도 된다.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+```
+
 | 위치 | 내용 |
 |---|---|
 | `core/` | 조사, 계획, 포장, 복원 로직. 화면과 명령줄을 모른다 |
