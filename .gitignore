@@ -1,0 +1,26 @@
+# 빌드 결과
+build/
+.gradle/
+.kotlin/
+out/
+
+# IDE
+.idea/
+*.iml
+
+# 비밀 설정
+.env
+.env.*
+!.env.example
+
+# 백업 결과물
+*.age
+*.haul
+
+# macOS 메타데이터
+._*
+.DS_Store
+
+# AI 작업 규칙 (로컬에만 둔다)
+CLAUDE.md
+.claude/
