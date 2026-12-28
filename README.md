@@ -1,9 +1,36 @@
-# devhaul
+<p align="center">
+  <img src="assets/logo.svg" width="180" alt="devhaul 로고: 등껍질에 터미널 기호가 있는 거북이">
+</p>
 
-**Move your dev environment to any machine.**
+<h1 align="center">devhaul</h1>
+
+<p align="center"><b>Move your dev environment to any machine.</b></p>
 
 `git clone` 과 패키지 설치만으로는 돌아오지 않는 것들을 찾아, 안전하게 옮기고, 새 컴퓨터에서 실제로 돌아가는지 확인하는 도구.
 
-상태: **기획 단계 (2026-12-28).** 아직 실행할 수 있는 코드가 없다.
+상태: **개발 초기 (2026-12-28).** `--help` 와 `--version` 만 동작한다. 이사 기능은 아직 없다.
 
 - 계획서: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+
+## 개발
+
+JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에서는 `./gradlew` 대신 `.\gradlew` 를 쓴다.
+
+```bash
+./gradlew build                      # 빌드와 전체 시험
+./gradlew :cli:run --args="--help"   # 바로 실행
+./gradlew :cli:installDist           # cli/build/install/devhaul/bin 에 실행 파일 생성
+```
+
+| 위치 | 내용 |
+|---|---|
+| `core/` | 조사, 계획, 포장, 복원 로직. 화면과 명령줄을 모른다 |
+| `cli/` | 명령줄 화면 |
+| `gradle/libs.versions.toml` | 라이브러리 버전 |
+| `.github/workflows/ci.yml` | Windows 와 Ubuntu 자동 시험 |
+
+| 운영체제 | 시험 |
+|---|---|
+| Windows 11 | 통과 (2026-12-28) |
+| Ubuntu (컨테이너) | 통과 (2026-12-28) |
+| macOS | 미실행 |
