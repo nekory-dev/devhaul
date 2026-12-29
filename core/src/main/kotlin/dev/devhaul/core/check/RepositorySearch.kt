@@ -86,7 +86,7 @@ internal fun projectFiles(project: Path): List<Path> {
     return files.sorted()
 }
 
-private fun isRepository(dir: Path) = dir.resolve(".git").exists(LinkOption.NOFOLLOW_LINKS)
+internal fun isRepository(dir: Path) = dir.resolve(".git").exists(LinkOption.NOFOLLOW_LINKS)
 
 private fun isInsideRepository(dir: Path) = generateSequence(dir.parent) { it.parent }.any(::isRepository)
 

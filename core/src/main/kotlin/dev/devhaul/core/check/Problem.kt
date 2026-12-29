@@ -25,6 +25,7 @@ enum class FindingKind(val severity: Severity) {
     DOCKER_VOLUME(Severity.CAUTION),
     SECRET_KEY(Severity.CAUTION),
     SECRET_SETTING(Severity.CAUTION),
+    IGNORED_FILES(Severity.CAUTION),
     FOLDER_REMOTE(Severity.CAUTION),
     CHECK_FAILED(Severity.UNKNOWN),
 }
@@ -49,6 +50,9 @@ sealed class Problem(val kind: FindingKind) {
     data object SecretKey : Problem(FindingKind.SECRET_KEY)
 
     data object Keystore : Problem(FindingKind.KEYSTORE)
+
+    /** @property entries 저장소 기준의 이름. 폴더는 `/` 로 끝난다 */
+    data class IgnoredFiles(val entries: List<String>) : Problem(FindingKind.IGNORED_FILES)
 
     /**
      * @property volumes 이름 있는 볼륨

@@ -85,6 +85,7 @@ private fun JsonObjectBuilder.details(problem: Problem) {
         }
         is Problem.DockerVolume -> put("containers", strings(problem.containers))
         is Problem.UnnamedVolumes -> put("unnamedVolumes", problem.count)
+        is Problem.IgnoredFiles -> put("entries", strings(problem.entries))
         is Problem.CheckFailed -> {
             put("reason", problem.reason.name.lowercase())
             put("detail", problem.detail)

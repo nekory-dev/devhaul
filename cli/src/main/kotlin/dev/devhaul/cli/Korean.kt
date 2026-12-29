@@ -47,6 +47,7 @@ object Korean : Messages {
         Problem.SecretSetting -> "Git 에 없는 설정 파일"
         Problem.SecretKey -> "Git 에 없는 키 파일"
         Problem.Keystore -> "Git 에 없는 키 저장소. 앱 서명 키라면 잃었을 때 앱을 업데이트할 수 없음"
+        is Problem.IgnoredFiles -> "Git 이 무시함: ${shorten(problem.entries) { "외 ${it}개" }}. 다시 만들 수 없는 것은 따로 챙겨야 함"
         is Problem.LocalDatabase -> {
             val state = if (problem.running) "실행 중" else "꺼져 있음"
             "${problem.database} 데이터 ($state, ${place(problem)}). 파일 복사 대신 덤프로 옮겨야 함"
