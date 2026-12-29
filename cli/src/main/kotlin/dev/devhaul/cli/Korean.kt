@@ -62,6 +62,8 @@ object Korean : Messages {
         is Problem.CheckFailed -> withDetail(reason(problem.reason), problem.detail)
     }
 
+    override fun places(count: Int) = "${count}곳"
+
     private fun place(database: Problem.LocalDatabase): String {
         val volumes = database.volumes + List(database.unnamedVolumes) { "(이름 없음)" }
         return when {

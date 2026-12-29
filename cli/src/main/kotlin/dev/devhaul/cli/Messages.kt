@@ -25,6 +25,9 @@ interface Messages {
 
     fun label(severity: Severity): String
     fun describe(problem: Problem): String
+
+    /** 같은 문제가 있는 곳의 수 */
+    fun places(count: Int): String
 }
 
 /**
