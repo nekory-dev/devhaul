@@ -40,7 +40,7 @@ class CheckTest {
     fun `저장소가 없으면 안전하다고 하지 않는다`() {
         val result = check()
         assertEquals(1, result.statusCode)
-        assertContains(result.stdout, "Git 저장소를 찾지 못했다")
+        assertContains(result.stdout, "Git 저장소나 프로젝트를 찾지 못했다")
     }
 
     @Test

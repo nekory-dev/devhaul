@@ -25,10 +25,8 @@ class SecretFilesTest {
     @Test
     fun `이름으로 종류를 구분한다`() {
         val expected = mapOf(
-            SecretKind.SETTING to listOf(
-                ".env", ".env.local", ".ENV", "prod.env", ".envrc",
-                "application.yml", "application-local.yml", "application-prod.properties",
-            ),
+            SecretKind.ENVIRONMENT to listOf(".env", ".env.local", ".ENV", "prod.env", ".envrc"),
+            SecretKind.SPRING_SETTING to listOf("application.yml", "application-local.yml", "application-prod.properties"),
             SecretKind.KEY to listOf("server.pem", "AuthKey.p8", "id_ed25519", "my-service-account.json", "credentials.json"),
             SecretKind.KEYSTORE to listOf("release.keystore", "upload.jks", "cert.p12"),
             null to listOf(
