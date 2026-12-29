@@ -19,10 +19,11 @@ internal class GitCommand(repository: Path) {
     /**
      * [1] 실행 결과를 줄 단위로 반환
      * - 실패하면 [GitException]
+     * - [emptyExitCode]: 실패가 아니라 "결과 없음"을 뜻하는 종료 코드
      */
-    fun lines(vararg args: String): List<String> {
+    fun lines(vararg args: String, emptyExitCode: Int = 0): List<String> {
         val result = run(*args)
-        if (result.exitCode != 0) fail(result, args)
+        if (result.exitCode != 0 && result.exitCode != emptyExitCode) fail(result, args)
         return result.output.lines().filter { it.isNotEmpty() }
     }
 
@@ -41,7 +42,7 @@ internal class GitCommand(repository: Path) {
 
     private fun run(vararg args: String): Result {
         val process = try {
-            ProcessBuilder("git", *args).directory(directory.toFile()).apply { isolate(environment()) }.start()
+            ProcessBuilder(COMMAND + args).directory(directory.toFile()).apply { isolate(environment()) }.start()
         } catch (e: IOException) {
             throw GitException("git 을 실행할 수 없다. 설치와 PATH 를 확인한다", e)
         }
@@ -71,6 +72,9 @@ internal class GitCommand(repository: Path) {
     private class Result(val exitCode: Int, val output: String, val error: String)
 
     private companion object {
+        // fsmonitor 는 저장소에 적힌 프로그램이나 상주 프로세스를 실행하므로 끈다
+        val COMMAND = listOf("git", "-c", "core.fsmonitor=false")
+
         val REPOSITORY_VARIABLES = setOf(
             "GIT_DIR",
             "GIT_WORK_TREE",
