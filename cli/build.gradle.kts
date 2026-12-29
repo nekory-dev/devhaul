@@ -71,6 +71,7 @@ interface CleanFolder {
 /** [1] 나눠 줄 압축 파일. Linux 는 실행 권한을 지키려고 tar 를 쓴다. macOS 는 아직 시험하지 않아 만들지 않는다 */
 fun AbstractArchiveTask.packageApp(os: String) {
     from(appImage)
+    from(rootProject.file("LICENSE")) { into("devhaul") }
     useFileSystemPermissions()
     destinationDirectory = layout.buildDirectory.dir("package")
     val arch = if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64"
