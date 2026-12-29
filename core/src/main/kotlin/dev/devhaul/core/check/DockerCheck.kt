@@ -7,7 +7,9 @@ import java.time.Duration
 import java.util.concurrent.TimeoutException
 
 /** @property name 컨테이너나 볼륨 이름 */
-data class DockerFinding(val kind: FindingKind, val name: String, val message: String)
+data class DockerFinding(val name: String, val problem: Problem) {
+    val kind get() = problem.kind
+}
 
 /** @property installed docker 명령이 있는지. 없으면 조사하지 않은 것이다 */
 data class DockerCheckup(val installed: Boolean, val findings: List<DockerFinding>)
@@ -16,8 +18,8 @@ data class DockerCheckup(val installed: Boolean, val findings: List<DockerFindin
 fun checkDocker(): DockerCheckup = checkDocker { args -> runProcess(listOf("docker") + args, TIMEOUT) }
 
 internal fun checkDocker(run: (List<String>) -> ProcessResult): DockerCheckup {
-    fun failed(message: String) =
-        DockerCheckup(true, listOf(DockerFinding(FindingKind.CHECK_FAILED, "Docker", message)))
+    fun failed(reason: FailureReason, detail: String? = null) =
+        DockerCheckup(true, listOf(DockerFinding("Docker", Problem.CheckFailed(reason, detail))))
 
     fun lines(vararg args: String): List<String> {
         val result = run(args.toList())
@@ -27,7 +29,7 @@ internal fun checkDocker(run: (List<String>) -> ProcessResult): DockerCheckup {
 
     return try {
         val host = lines("context", "inspect", "--format", "{{.Endpoints.docker.Host}}").firstOrNull().orEmpty()
-        if (!isLocalHost(host)) return failed("다른 컴퓨터의 Docker 에 연결되어 있어 이 컴퓨터의 Docker 를 조사하지 못함")
+        if (!isLocalHost(host)) return failed(FailureReason.DOCKER_REMOTE)
         val ids = lines("container", "ls", "--all", "--quiet", "--no-trunc")
         val containers =
             if (ids.isEmpty()) emptyList()
@@ -36,9 +38,9 @@ internal fun checkDocker(run: (List<String>) -> ProcessResult): DockerCheckup {
     } catch (e: IOException) {
         DockerCheckup(installed = false, emptyList())
     } catch (e: TimeoutException) {
-        failed("응답이 없어 조사하지 못함. Docker 상태를 확인하고 다시 실행한다")
+        failed(FailureReason.DOCKER_TIMEOUT)
     } catch (e: DockerException) {
-        failed("조사하지 못함. Docker 를 켜고 다시 실행한다 (${e.message})")
+        failed(FailureReason.DOCKER_FAILED, e.message)
     }
 }
 
@@ -81,26 +83,20 @@ private fun findDockerData(containers: List<Container>, volumes: List<String>): 
 
     return buildList {
         databases.mapTo(this) { (container, database) ->
-            DockerFinding(FindingKind.LOCAL_DATABASE, container.name, databaseMessage(container, database))
+            DockerFinding(container.name, databaseProblem(container, database))
         }
         named.mapTo(this) { volume ->
-            val user = users[volume]?.let { "컨테이너 ${it.joinToString()} 이 사용" } ?: "사용하는 컨테이너 없음"
-            DockerFinding(FindingKind.DOCKER_VOLUME, volume, "Docker 볼륨 ($user)")
+            DockerFinding(volume, Problem.DockerVolume(users[volume].orEmpty()))
         }
         if (unnamed.isNotEmpty()) {
-            add(DockerFinding(FindingKind.DOCKER_VOLUME, "Docker", "이름 없는 볼륨 ${unnamed.size}개"))
+            add(DockerFinding("Docker", Problem.UnnamedVolumes(unnamed.size)))
         }
     }
 }
 
-private fun databaseMessage(container: Container, database: String): String {
-    val state = if (container.running) "실행 중" else "꺼져 있음"
-    val place = when {
-        container.volumes.isNotEmpty() -> "Docker 볼륨 ${container.volumes.joinToString { if (UNNAMED_VOLUME.matches(it)) "(이름 없음)" else it }}"
-        container.hasFolder -> "연결한 폴더"
-        else -> "컨테이너 안에만 있음"
-    }
-    return "$database 데이터 ($state, $place). 파일 복사 대신 덤프로 옮겨야 함"
+private fun databaseProblem(container: Container, database: String): Problem {
+    val (unnamed, named) = container.volumes.partition(UNNAMED_VOLUME::matches)
+    return Problem.LocalDatabase(database, container.running, named, unnamed.size, container.hasFolder)
 }
 
 /** [3] 이미지 이름으로 DB 판별. 관리 화면과 모니터링 도구는 제외 */

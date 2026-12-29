@@ -1,0 +1,71 @@
+package dev.devhaul.cli
+
+import com.github.ajalt.clikt.testing.test
+import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.Problem
+import dev.devhaul.core.check.Severity
+import dev.devhaul.core.git.UncommittedChanges
+import dev.devhaul.core.git.UnpushedCommits
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MessagesTest {
+    private val hangul = Regex("[가-힣ㄱ-ㅎ]")
+
+    private val problems = listOf(
+        Problem.ProjectWithoutGit,
+        Problem.NoRemote(1),
+        Problem.Unpushed(UnpushedCommits(2, listOf("main"), detachedHead = true)),
+        Problem.Uncommitted(UncommittedChanges(1, 2)),
+        Problem.Stash(2),
+        Problem.FolderRemote,
+        Problem.SecretSetting,
+        Problem.SecretKey,
+        Problem.Keystore,
+        Problem.LocalDatabase("MySQL", running = true, volumes = listOf("a"), unnamedVolumes = 1),
+        Problem.LocalDatabase("MySQL", running = false, usesFolder = true),
+        Problem.LocalDatabase("MySQL", running = false),
+        Problem.DockerVolume(listOf("web")),
+        Problem.DockerVolume(emptyList()),
+        Problem.UnnamedVolumes(1),
+    ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
+
+    private fun everything(messages: Messages) = with(messages) {
+        listOf(appHelp, checkHelp, folderHelp, unsupportedSystem, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound) +
+            limits + Severity.entries.map(::label) + problems.map(::describe)
+    }
+
+    @Test
+    fun `영어 문장에 한글이 섞이지 않는다`() {
+        everything(English).forEach { assertFalse(hangul in it, it) }
+        listOf(Devhaul(English).test("--help"), Check(English).test("--help")).forEach { assertFalse(hangul in it.output, it.output) }
+    }
+
+    @Test
+    fun `한국어 문장에는 모두 한글이 있다`() {
+        // stash 는 Git 용어를 그대로 쓰고 개수에만 한글이 붙는다
+        everything(Korean).forEach { assertTrue(hangul in it, it) }
+        assertContains(Check(Korean).test("--help").output, "반납하면")
+    }
+
+    @Test
+    fun `영어의 단수와 복수를 구분한다`() {
+        assertEquals(listOf("1 stash", "2 stashes"), listOf(1, 2).map { English.describe(Problem.Stash(it)) })
+        assertEquals("Found nothing you would lose in 0 repositories.", English.noLosses(0))
+        assertEquals("1 check failed. Please check by hand.", English.failures(1))
+    }
+
+    @Test
+    fun `환경 변수를 먼저 보고 모르는 언어는 영어로 한다`() {
+        assertEquals(Korean, messagesFor(null, Locale.KOREA))
+        assertEquals(English, messagesFor("", Locale.US))
+        assertEquals(English, messagesFor(null, Locale.JAPAN))
+        assertEquals(English, messagesFor("en", Locale.KOREA))
+        assertEquals(Korean, messagesFor("ko_KR.UTF-8", Locale.US))
+        assertEquals(English, messagesFor("fr", Locale.KOREA))
+    }
+}

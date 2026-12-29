@@ -4,7 +4,6 @@ import dev.devhaul.core.process.ProcessResult
 import java.io.IOException
 import java.util.concurrent.TimeoutException
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -33,22 +32,22 @@ class DockerCheckTest {
         val finding = check(listOf("/shop-mysql|mysql:8.4|running|volume=shop-data"), listOf("shop-data")).findings.single()
         assertEquals(FindingKind.LOCAL_DATABASE, finding.kind)
         assertEquals("shop-mysql", finding.name)
-        assertContains(finding.message, "실행 중, Docker 볼륨 shop-data")
+        assertEquals(Problem.LocalDatabase("MySQL", running = true, volumes = listOf("shop-data")), finding.problem)
     }
 
     @Test
     fun `꺼진 DB 와 폴더를 연결한 DB 와 볼륨 없는 DB 도 알린다`() {
-        val messages = check(
+        val problems = check(
             listOf("/a|postgres:18|exited|volume=$unnamed", "/b|redis|running|bind=", "/c|mongo|created"),
             listOf(unnamed),
-        ).findings.map { it.message.substringBefore('.') }
+        ).findings.map { it.problem }
         assertEquals(
             listOf(
-                "PostgreSQL 데이터 (꺼져 있음, Docker 볼륨 (이름 없음))",
-                "Redis 데이터 (실행 중, 연결한 폴더)",
-                "MongoDB 데이터 (꺼져 있음, 컨테이너 안에만 있음)",
+                Problem.LocalDatabase("PostgreSQL", running = false, unnamedVolumes = 1),
+                Problem.LocalDatabase("Redis", running = true, usesFolder = true),
+                Problem.LocalDatabase("MongoDB", running = false),
             ),
-            messages,
+            problems,
         )
     }
 
@@ -60,11 +59,11 @@ class DockerCheckTest {
         ).findings
         assertEquals(
             listOf(
-                "uploads" to "Docker 볼륨 (컨테이너 web 이 사용)",
-                "old" to "Docker 볼륨 (사용하는 컨테이너 없음)",
-                "Docker" to "이름 없는 볼륨 1개",
+                "uploads" to Problem.DockerVolume(listOf("web")),
+                "old" to Problem.DockerVolume(emptyList()),
+                "Docker" to Problem.UnnamedVolumes(1),
             ),
-            findings.map { it.name to it.message },
+            findings.map { it.name to it.problem },
         )
     }
 
@@ -99,7 +98,10 @@ class DockerCheckTest {
     fun `설치하지 않은 것과 꺼진 것과 응답 없는 것을 구분한다`() {
         assertEquals(DockerCheckup(false, emptyList()), checkDocker { throw IOException() })
         val stopped = checkDocker { ProcessResult(1, "", "Cannot connect to the Docker daemon") }
-        assertContains(stopped.findings.single().message, "Cannot connect")
+        assertEquals(
+            Problem.CheckFailed(FailureReason.DOCKER_FAILED, "Cannot connect to the Docker daemon"),
+            stopped.findings.single().problem,
+        )
         assertEquals(FindingKind.CHECK_FAILED, checkDocker { throw TimeoutException() }.findings.single().kind)
     }
 

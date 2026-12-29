@@ -32,7 +32,7 @@ internal fun runProcess(
         val output = process.inputStream.bufferedReader().readText()
         val exitCode = process.waitFor()
         val errorText = error.join().trim()
-        if (timedOut.get()) throw TimeoutException("${command.first()} 이 ${timeout?.toSeconds()}초 안에 끝나지 않음")
+        if (timedOut.get()) throw TimeoutException("${command.first()} did not finish within ${timeout?.toSeconds()}s")
         return ProcessResult(exitCode, output, errorText)
     } finally {
         watchdog?.cancel(false)

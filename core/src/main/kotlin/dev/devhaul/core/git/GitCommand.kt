@@ -7,14 +7,17 @@ import java.nio.file.Path
 import kotlin.io.path.pathString
 
 /** Git 조사 실패. 조사하지 못한 것을 "문제 없음"으로 넘기지 않기 위해 던진다. */
-class GitException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class GitException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** git 이 없거나 실행할 수 없음 */
+class GitNotFoundException(cause: Throwable) : GitException("cannot run git", cause)
 
 /** 저장소 하나에서 설치된 git 을 읽기 전용으로 실행한다. */
 internal class GitCommand(repository: Path) {
     private val directory = try {
         repository.toRealPath()
     } catch (e: IOException) {
-        throw GitException("폴더를 열 수 없다: $repository", e)
+        throw GitException("cannot open $repository", e)
     }
 
     /**
@@ -54,7 +57,7 @@ internal class GitCommand(repository: Path) {
             isolate(environment())
         }
     } catch (e: IOException) {
-        throw GitException("git 을 실행할 수 없다. 설치와 PATH 를 확인한다", e)
+        throw GitNotFoundException(e)
     }
 
     /**
@@ -71,7 +74,7 @@ internal class GitCommand(repository: Path) {
     }
 
     private fun fail(result: ProcessResult, args: Array<out String>): Nothing =
-        throw GitException("git ${args.first()} 실패 (종료 코드 ${result.exitCode}, $directory): ${result.error}")
+        throw GitException("git ${args.first()} failed (exit code ${result.exitCode}): ${result.error}")
 
     private companion object {
         // fsmonitor 는 저장소에 적힌 프로그램이나 상주 프로세스를 실행하므로 끈다
