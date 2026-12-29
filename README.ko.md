@@ -1,0 +1,77 @@
+<p align="center">
+  <img src="assets/logo.svg" width="180" alt="devhaul 로고: 등껍질에 터미널 기호가 있는 거북이">
+</p>
+
+<h1 align="center">devhaul</h1>
+
+<p align="center"><b>Move your dev environment to any machine.</b></p>
+
+<p align="center"><a href="README.md">English</a> | 한국어</p>
+
+`git clone` 과 패키지 설치만으로는 돌아오지 않는 것들을 찾아, 안전하게 옮기고, 새 컴퓨터에서 실제로 돌아가는지 확인하는 도구.
+
+상태: **개발 초기 (2026-12-29).** `check` 로 Git 저장소, Git 에 없는 프로젝트, 비밀 파일, Docker 의 DB 와 볼륨을 진단한다. 이사 기능은 아직 없다.
+
+- 계획서: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+
+## 설치
+
+Java 는 필요 없다. Git 은 설치되어 있어야 한다. 아직 공개한 배포본이 없어서 직접 만들어야 한다 (아래 개발).
+
+- Windows x64: `devhaul-<버전>-windows-x64.zip` 을 풀고 `devhaul\devhaul.exe` 를 터미널에서 실행한다. 서명하지 않아서 처음 실행할 때 Windows 가 경고할 수 있다.
+- Linux x64: `tar xzf devhaul-<버전>-linux-x64.tar.gz` 로 풀고 `devhaul/bin/devhaul` 을 실행한다. 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다.
+- macOS: 아직 지원하지 않는다.
+
+## 사용
+
+```bash
+devhaul check ~/projects            # 폴더 아래의 Git 저장소와 프로젝트를 모두 조사. 생략하면 현재 폴더
+devhaul check --json ~/projects     # 다른 프로그램이 읽는 JSON
+devhaul check --redact ~/projects   # 이름을 가린 결과. --json 과 함께 쓸 수 있다
+```
+
+- 찾는 것: 원격 없음, 폴더뿐인 원격, 푸시하지 않은 커밋, 커밋하지 않은 변경, stash, Git 에 없는 비밀 파일, Git 저장소가 아닌 프로젝트
+- 프로젝트는 빌드 파일(`build.gradle`, `pom.xml`, `package.json` 등), Compose 파일, `.env` 로 알아본다. 이런 파일이 없는 폴더와 숨김 폴더는 알리지 않는다.
+- Git 이 무시하는 파일도 알린다. 개인 메모, 로컬 DB 파일, 도구 설정처럼 다시 만들 수 없는 것이 섞여 있기 때문이다. 이름으로 보아 다시 만들 수 있는 것(`build`, `dist`, `.idea`, `*.log` 등)은 뺀다.
+- 비밀 파일(`.env`, `application-*.yml`, 키와 키 저장소)은 이름으로만 찾는다. 내용은 읽지 않는다. `node_modules`, `.gradle`, `build`, `target`, `venv` 안은 찾지 않는다.
+- 읽기만 하고 네트워크를 쓰지 않는다. 원격과의 비교는 마지막 fetch 또는 push 기준이다.
+- Docker 는 폴더와 관계없이 이 컴퓨터 전체의 DB 컨테이너와 볼륨을 알린다. 컨테이너를 켜거나 바꾸지 않고, 비밀번호가 들어 있는 환경 변수는 읽지 않는다. DB 는 이미지 이름으로 알아본다.
+- 종료 코드: 진단을 마치면 잃는 것이 있어도 0, 조사하지 못한 곳이 있거나 저장소와 프로젝트를 하나도 찾지 못하면 1
+- `--json` 은 화면의 언어와 관계없이 같은 값을 낸다. 한글 등은 `\uXXXX` 로 적어 어떤 인코딩에서도 깨지지 않는다. 필드를 없애거나 뜻을 바꾸면 `formatVersion` 을 올린다.
+- 버그를 신고할 때는 `--redact` 를 쓴다. 폴더, 브랜치, 컨테이너, 볼륨 이름을 번호로 바꾸고 외부 프로그램의 오류 원문을 뺀다. 개수와 문제의 종류는 남으므로 올리기 전에 확인한다.
+- 같은 문제가 세 곳 이상이면 한 번만 쓰고 이름을 모아 보여 준다. 건수는 묶기 전의 수이다. `--json` 은 묶지 않는다.
+- 화면은 영어와 한국어를 지원한다. 운영체제가 한국어이면 한국어, 그 밖에는 영어로 나온다. 바꾸려면 환경 변수 `DEVHAUL_LANG` 에 `en` 또는 `ko` 를 넣는다.
+
+## 개발
+
+JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에서는 `./gradlew` 대신 `.\gradlew` 를 쓴다.
+
+```bash
+./gradlew build                      # 빌드와 전체 시험
+./gradlew :cli:run --args="--help"   # 바로 실행
+./gradlew :cli:installDist           # cli/build/install/devhaul/bin 에 실행 파일 생성
+./gradlew :cli:packageApp           # cli/build/package 에 Java 를 포함한 압축 파일 생성. 실행 중인 운영체제용만 만든다
+```
+
+한국어 Windows 의 PowerShell 에서 `:cli:run` 의 한글이 깨지면 그 터미널에서 아래를 한 번 실행한다. `chcp 65001` 을 따로 실행하면 다음 명령 전에 원래대로 돌아가 효과가 없다. `installDist` 로 만든 실행 파일은 그대로 써도 된다.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+```
+
+| 위치 | 내용 |
+|---|---|
+| `core/` | 조사, 계획, 포장, 복원 로직. 화면과 명령줄을 모른다 |
+| `cli/` | 명령줄 화면 |
+| `gradle/libs.versions.toml` | 라이브러리 버전 |
+| `.github/workflows/ci.yml` | Windows 와 Ubuntu 자동 시험 |
+
+| 운영체제 | 시험 |
+|---|---|
+| Windows 11 | 통과 (2026-12-29) |
+| Ubuntu (컨테이너) | 통과 (2026-12-29) |
+| macOS | 미실행 |
+
+## 라이선스
+
+Copyright 2026 nekory-dev. [Apache License 2.0](LICENSE) 을 따른다.
