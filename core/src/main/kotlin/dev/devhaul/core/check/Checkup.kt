@@ -24,6 +24,9 @@ enum class FindingKind(val severity: Severity) {
     UNPUSHED_COMMITS(Severity.DANGER),
     UNCOMMITTED_CHANGES(Severity.DANGER),
     STASH(Severity.DANGER),
+    KEYSTORE(Severity.DANGER),
+    SECRET_KEY(Severity.CAUTION),
+    SECRET_SETTING(Severity.CAUTION),
     FOLDER_REMOTE(Severity.CAUTION),
     CHECK_FAILED(Severity.UNKNOWN),
 }
@@ -47,7 +50,7 @@ fun checkUp(root: Path): Checkup {
 
 /** [2] 저장소 하나 진단. 항목 하나가 실패해도 나머지 항목은 조사 */
 private fun checkRepository(path: Path): List<Finding> =
-    listOf(::checkCommits, ::checkChanges, ::checkStashes)
+    listOf(::checkCommits, ::checkChanges, ::checkStashes, ::checkSecrets)
         .flatMap { check ->
             try {
                 check(path)

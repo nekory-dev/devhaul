@@ -27,8 +27,15 @@ internal class GitCommand(repository: Path) {
         return result.output.lines().filter { it.isNotEmpty() }
     }
 
+    /** [2] `-z` 를 붙인 명령의 결과. 파일 이름의 한글과 줄바꿈을 그대로 얻는다 */
+    fun records(vararg args: String): List<String> {
+        val result = run(*args)
+        if (result.exitCode != 0) fail(result, args)
+        return result.output.split('\u0000').filter { it.isNotEmpty() }
+    }
+
     /**
-     * [2] 예, 아니요로 답하는 명령
+     * [3] 예, 아니요로 답하는 명령
      * - 종료 코드 0 과 1 이 답이고, 나머지는 실패
      */
     fun succeeds(vararg args: String): Boolean {
@@ -54,7 +61,7 @@ internal class GitCommand(repository: Path) {
     }
 
     /**
-     * [3] 실행 환경 분리
+     * [4] 실행 환경 분리
      * - 다른 저장소를 가리키는 변수 제거 (Git 훅 안에서 실행한 경우)
      * - 상위 폴더의 저장소를 찾아 올라가지 않음
      * - 잠금 파일 생성, 누락 객체 내려받기 금지
