@@ -39,3 +39,6 @@ jobs:
           "$app" --version
           "$app" --help
           ls -l cli/build/package
+      # Windows 에서는 Gradle 이 떠 있으면 잠긴 파일 때문에 의존성 캐시를 저장하지 못한다
+      - name: Stop Gradle so that its cache can be saved
+        run: ./gradlew --stop
