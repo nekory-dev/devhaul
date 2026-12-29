@@ -1,0 +1,16 @@
+package dev.devhaul.core.git
+
+import java.nio.file.Path
+
+/**
+ * [1] Git 에 없는 파일 찾기
+ * - 무시하는 파일도 포함
+ * - [excludedFolders] 는 어느 깊이에 있어도 제외. 안쪽 저장소의 파일도 제외
+ */
+internal fun findUntrackedFiles(repository: Path, excludedFolders: Set<String>): List<Path> {
+    val excludes = excludedFolders.map { ":(exclude,glob)**/$it/**" }
+    return GitCommand(repository)
+        .records("ls-files", "--others", "-z", "--", ".", *excludes.toTypedArray())
+        .filterNot { it.endsWith("/") }
+        .map(repository::resolve)
+}

@@ -55,7 +55,8 @@ internal fun render(root: Path, checkup: Checkup): String = buildString {
     }
     appendLine()
     append("원격과의 비교는 마지막 fetch 또는 push 기준이다.\n")
-    append("아직 조사하지 않는 것: .env 같은 비밀 파일, Docker 의 DB, Git 저장소가 아닌 폴더, bare 저장소")
+    append("비밀 파일은 이름으로만 찾는다. 내용은 읽지 않는다.\n")
+    append("아직 조사하지 않는 것: 저장소 밖의 비밀 파일(SSH 키 등), Docker 의 DB, Git 저장소가 아닌 폴더, bare 저장소")
 }
 
 private fun label(severity: Severity) = when (severity) {
