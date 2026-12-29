@@ -1,8 +1,9 @@
 package dev.devhaul.core.git
 
+import dev.devhaul.core.process.ProcessResult
+import dev.devhaul.core.process.runProcess
 import java.io.IOException
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
 import kotlin.io.path.pathString
 
 /** Git 조사 실패. 조사하지 못한 것을 "문제 없음"으로 넘기지 않기 위해 던진다. */
@@ -47,17 +48,13 @@ internal class GitCommand(repository: Path) {
         }
     }
 
-    private fun run(vararg args: String): Result {
-        val process = try {
-            ProcessBuilder(COMMAND + args).directory(directory.toFile()).apply { isolate(environment()) }.start()
-        } catch (e: IOException) {
-            throw GitException("git 을 실행할 수 없다. 설치와 PATH 를 확인한다", e)
+    private fun run(vararg args: String): ProcessResult = try {
+        runProcess(COMMAND + args) {
+            directory(this@GitCommand.directory.toFile())
+            isolate(environment())
         }
-        process.outputStream.close()
-        // 두 출력을 함께 읽는다. 차례로 읽으면 한쪽 버퍼가 찼을 때 멈춘다
-        val error = CompletableFuture.supplyAsync { process.errorStream.bufferedReader().readText() }
-        val output = process.inputStream.bufferedReader().readText()
-        return Result(process.waitFor(), output, error.join().trim())
+    } catch (e: IOException) {
+        throw GitException("git 을 실행할 수 없다. 설치와 PATH 를 확인한다", e)
     }
 
     /**
@@ -73,10 +70,8 @@ internal class GitCommand(repository: Path) {
         environment["GIT_NO_LAZY_FETCH"] = "1"
     }
 
-    private fun fail(result: Result, args: Array<out String>): Nothing =
+    private fun fail(result: ProcessResult, args: Array<out String>): Nothing =
         throw GitException("git ${args.first()} 실패 (종료 코드 ${result.exitCode}, $directory): ${result.error}")
-
-    private class Result(val exitCode: Int, val output: String, val error: String)
 
     private companion object {
         // fsmonitor 는 저장소에 적힌 프로그램이나 상주 프로세스를 실행하므로 끈다

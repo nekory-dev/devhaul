@@ -30,6 +30,8 @@ enum class FindingKind(val severity: Severity) {
     UNCOMMITTED_CHANGES(Severity.DANGER),
     STASH(Severity.DANGER),
     KEYSTORE(Severity.DANGER),
+    LOCAL_DATABASE(Severity.CAUTION),
+    DOCKER_VOLUME(Severity.CAUTION),
     SECRET_KEY(Severity.CAUTION),
     SECRET_SETTING(Severity.CAUTION),
     FOLDER_REMOTE(Severity.CAUTION),
