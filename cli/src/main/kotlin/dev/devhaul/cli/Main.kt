@@ -5,6 +5,7 @@ import com.github.ajalt.clikt.core.subcommands
 import dev.devhaul.core.OperatingSystem
 
 fun main(args: Array<String>) {
+    matchConsoleEncoding()
     val text = messagesFor()
     // 결과를 읽는 프로그램에 방해되지 않게 표준 오류로 알린다
     if (!canReadFileNames()) System.err.println(text.localeWarning)
