@@ -41,16 +41,13 @@ internal fun secretKind(fileName: String): SecretKind? {
 internal fun checkSecrets(repository: Path): List<Finding> =
     findUntrackedFiles(repository, GENERATED_FOLDERS).mapNotNull { file -> secretKind(file.name)?.let { finding(it, file) } }
 
-/**
- * [3] Git 에 없는 프로젝트에서 비밀 파일 찾기
- * - 모든 파일이 Git 에 없으므로 Spring 설정은 이름에 local 이나 secret 이 있을 때만 알림
- */
+/** [3] Git 에 없는 프로젝트에서 비밀 파일 찾기 */
 internal fun checkProjectSecrets(project: Path): List<Finding> =
-    projectFiles(project).mapNotNull { file ->
-        val kind = secretKind(file.name)
-        val ordinary = kind == SecretKind.SPRING_SETTING && PRIVATE_WORDS.none { it in file.name.lowercase() }
-        if (kind == null || ordinary) null else finding(kind, file)
-    }
+    projectFiles(project).mapNotNull { file -> projectSecretKind(file.name)?.let { finding(it, file) } }
+
+/** [4] Git 에 없는 프로젝트의 비밀 파일 판별. 모든 파일이 Git 에 없으므로 Spring 설정은 이름에 local 이나 secret 이 있을 때만 */
+internal fun projectSecretKind(fileName: String): SecretKind? =
+    secretKind(fileName)?.takeUnless { kind -> kind == SecretKind.SPRING_SETTING && PRIVATE_WORDS.none { it in fileName.lowercase() } }
 
 private fun finding(kind: SecretKind, file: Path): Finding {
     val problem = when (kind) {

@@ -91,13 +91,13 @@ internal fun isRepository(dir: Path) = dir.resolve(".git").exists(LinkOption.NOF
 private fun isInsideRepository(dir: Path) = generateSequence(dir.parent) { it.parent }.any(::isRepository)
 
 /** Windows 의 정션은 링크가 아니라 isOther 로 표시된다 */
-private fun isJunction(attrs: BasicFileAttributes) = attrs.isOther
+internal fun isJunction(attrs: BasicFileAttributes) = attrs.isOther
 
 private fun isNotUserProject(name: String) = name.startsWith(".") || name == "AppData" || name in GENERATED_FOLDERS
 
 private val SKIPPED = setOf(".git", "node_modules")
 
-private val PROJECT_FILES = listOf(
+internal val PROJECT_FILES = listOf(
     "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pom.xml",
     "package.json", "pyproject.toml", "requirements.txt", "go.mod", "Cargo.toml",
     "compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml", ".env",
