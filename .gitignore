@@ -20,7 +20,3 @@ out/
 # macOS 메타데이터
 ._*
 .DS_Store
-
-# AI 작업 규칙 (로컬에만 둔다)
-CLAUDE.md
-.claude/
