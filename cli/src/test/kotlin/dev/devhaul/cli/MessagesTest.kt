@@ -1,6 +1,7 @@
 package dev.devhaul.cli
 
 import com.github.ajalt.clikt.testing.test
+import dev.devhaul.core.OperatingSystem
 import dev.devhaul.core.check.FailureReason
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.check.Severity
@@ -37,7 +38,7 @@ class MessagesTest {
     ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
 
     private fun everything(messages: Messages) = with(messages) {
-        listOf(appHelp, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound) +
+        listOf(appHelp, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound) +
             limits + Severity.entries.map(::label) + problems.map(::describe)
     }
 
@@ -71,5 +72,12 @@ class MessagesTest {
         assertEquals(English, messagesFor("en", Locale.KOREA))
         assertEquals(Korean, messagesFor("ko_KR.UTF-8", Locale.US))
         assertEquals(English, messagesFor("fr", Locale.KOREA))
+    }
+
+    @Test
+    fun `Linux 에서 언어 설정이 UTF-8 이 아니면 알아낸다`() {
+        assertFalse(canReadFileNames(OperatingSystem.LINUX, "ANSI_X3.4-1968"))
+        assertTrue(canReadFileNames(OperatingSystem.LINUX, "UTF-8"))
+        assertTrue(canReadFileNames(OperatingSystem.WINDOWS, "MS949"))
     }
 }

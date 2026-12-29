@@ -12,6 +12,14 @@
 
 - 계획서: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
 
+## 설치
+
+Java 는 필요 없다. Git 은 설치되어 있어야 한다. 아직 공개한 배포본이 없어서 직접 만들어야 한다 (아래 개발).
+
+- Windows x64: `devhaul-<버전>-windows-x64.zip` 을 풀고 `devhaul\devhaul.exe` 를 터미널에서 실행한다. 서명하지 않아서 처음 실행할 때 Windows 가 경고할 수 있다.
+- Linux x64: `tar xzf devhaul-<버전>-linux-x64.tar.gz` 로 풀고 `devhaul/bin/devhaul` 을 실행한다. 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다.
+- macOS: 아직 지원하지 않는다.
+
 ## 사용
 
 ```bash
@@ -39,6 +47,7 @@ JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에�
 ./gradlew build                      # 빌드와 전체 시험
 ./gradlew :cli:run --args="--help"   # 바로 실행
 ./gradlew :cli:installDist           # cli/build/install/devhaul/bin 에 실행 파일 생성
+./gradlew :cli:packageApp           # cli/build/package 에 Java 를 포함한 압축 파일 생성. 실행 중인 운영체제용만 만든다
 ```
 
 한국어 Windows 의 PowerShell 에서 `:cli:run` 의 한글이 깨지면 그 터미널에서 아래를 한 번 실행한다. `chcp 65001` 을 따로 실행하면 다음 명령 전에 원래대로 돌아가 효과가 없다. `installDist` 로 만든 실행 파일은 그대로 써도 된다.

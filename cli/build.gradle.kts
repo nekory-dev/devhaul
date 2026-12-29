@@ -36,3 +36,54 @@ tasks.jar {
         attributes("Implementation-Version" to project.version)
     }
 }
+
+// Java 를 설치하지 않은 컴퓨터에서 실행하는 배포본. jpackage 는 실행 중인 운영체제용만 만들 수 있다
+val windows = System.getProperty("os.name").startsWith("Windows")
+val appVersion = project.version.toString().removeSuffix("-SNAPSHOT")
+
+val appImage = tasks.register<Exec>("appImage") {
+    description = "Java 실행 환경을 함께 묶은 실행 파일을 만든다"
+    val launcher = javaToolchains.launcherFor(java.toolchain).get()
+    val input = tasks.installDist.map { it.destinationDir.resolve("lib") }
+    val output = layout.buildDirectory.dir("app-image")
+    inputs.dir(input)
+    outputs.dir(output)
+
+    // jpackage 는 이미 있는 폴더에 쓰지 않는다
+    val clean = objects.newInstance<CleanFolder>()
+    doFirst { clean.files.delete { delete(output) } }
+
+    executable = launcher.metadata.installationPath.file("bin/jpackage" + if (windows) ".exe" else "").asFile.path
+    args("--type", "app-image", "--name", "devhaul", "--app-version", appVersion)
+    args("--input", input.get().path, "--dest", output.get().asFile.path)
+    args("--main-jar", tasks.jar.get().archiveFileName.get(), "--main-class", application.mainClass.get())
+    // jdeps 로 찾은 모듈. java.desktop 은 JNA 의 쓰지 않는 기능만 참조해서 뺐다. jdk.charsets 는 여러 언어의 터미널 인코딩
+    args("--add-modules", "java.base,java.logging,java.management,jdk.charsets,jdk.unsupported")
+    application.applicationDefaultJvmArgs.forEach { args("--java-options", it) }
+    if (windows) args("--win-console")
+}
+
+interface CleanFolder {
+    @get:Inject
+    val files: FileSystemOperations
+}
+
+/** [1] 나눠 줄 압축 파일. Linux 는 실행 권한을 지키려고 tar 를 쓴다. macOS 는 아직 시험하지 않아 만들지 않는다 */
+fun AbstractArchiveTask.packageApp(os: String) {
+    from(appImage)
+    useFileSystemPermissions()
+    destinationDirectory = layout.buildDirectory.dir("package")
+    val arch = if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64"
+    archiveFileName = "devhaul-$appVersion-$os-$arch.${archiveExtension.get()}"
+}
+
+val linux = System.getProperty("os.name").startsWith("Linux")
+if (windows) {
+    tasks.register<Zip>("packageApp") { packageApp("windows") }
+} else if (linux) {
+    tasks.register<Tar>("packageApp") {
+        compression = Compression.GZIP
+        archiveExtension = "tar.gz"
+        packageApp("linux")
+    }
+}

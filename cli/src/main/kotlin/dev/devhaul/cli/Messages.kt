@@ -12,6 +12,7 @@ interface Messages {
     val jsonHelp: String
     val redactHelp: String
     val unsupportedSystem: String
+    val localeWarning: String
 
     val nothingFound: String
     fun noLosses(repositories: Int): String
