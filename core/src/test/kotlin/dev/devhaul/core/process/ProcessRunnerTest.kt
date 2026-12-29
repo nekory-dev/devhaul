@@ -30,6 +30,16 @@ class ProcessRunnerTest {
     }
 
     @Test
+    fun `읽던 출력이 종료하면서 닫혀도 시간 초과로 알린다`() {
+        // 닫히는 순간에 따라 결과가 달라질 수 있어 여러 번 확인한다
+        val source = root.resolve("Print.java")
+        source.writeText("class Print { public static void main(String[] a) { while (true) System.out.println(\"x\"); } }")
+        repeat(10) {
+            assertFailsWith<TimeoutException> { runProcess(listOf(java, source.pathString), Duration.ofMillis(700)) }
+        }
+    }
+
+    @Test
     fun `제한 시간 안에 끝나면 결과를 돌려준다`() {
         assertEquals(0, runProcess(listOf("git", "--version"), Duration.ofSeconds(30)).exitCode)
     }
