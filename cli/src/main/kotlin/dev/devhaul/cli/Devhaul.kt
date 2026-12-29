@@ -10,13 +10,13 @@ class Devhaul(private val text: Messages) : CliktCommand(name = "devhaul") {
     override val printHelpOnEmptyArgs = true
 
     init {
-        versionOption(version(), message = { "devhaul $it (${OperatingSystem.detect()?.label ?: text.unsupportedSystem})" })
+        versionOption(devhaulVersion(), message = { "devhaul $it (${OperatingSystem.detect()?.label ?: text.unsupportedSystem})" })
     }
 
     override fun help(context: Context) = text.appHelp
 
     override fun run() = Unit
-
-    /** [1] 배포본의 버전 조회. IDE 에서 직접 실행하면 dev */
-    private fun version() = Devhaul::class.java.`package`.implementationVersion ?: "dev"
 }
+
+/** [1] 배포본의 버전 조회. IDE 에서 직접 실행하면 dev */
+internal fun devhaulVersion() = Devhaul::class.java.`package`.implementationVersion ?: "dev"

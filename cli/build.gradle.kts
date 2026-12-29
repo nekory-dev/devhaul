@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(project(":core"))
     implementation(libs.clikt)
+    implementation(libs.serialization.json)
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(platform(libs.junit.bom))

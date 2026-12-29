@@ -68,7 +68,7 @@ class CheckTest {
     fun `Docker 를 조사하지 못했으면 알린다`() {
         FakeRepository.create(root, "projects/study-board")
         assertContains(check().stdout, "Docker 는 조사하지 않았다")
-        val failed = check(DockerCheckup(true, listOf(DockerFinding("Docker", Problem.CheckFailed(FailureReason.DOCKER_FAILED, "cause")))))
+        val failed = check(DockerCheckup(true, listOf(DockerFinding(null, Problem.CheckFailed(FailureReason.DOCKER_FAILED, "cause")))))
         assertEquals(1, failed.statusCode)
         assertContains(failed.stdout, "[실패] Docker  조사하지 못함. Docker 를 켜고 다시 실행한다 (cause)")
     }

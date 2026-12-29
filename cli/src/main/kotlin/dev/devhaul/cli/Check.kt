@@ -6,8 +6,9 @@ import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.arguments.default
 import com.github.ajalt.clikt.parameters.arguments.help
+import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
-import dev.devhaul.core.check.Checkup
 import dev.devhaul.core.check.DockerCheckup
 import dev.devhaul.core.check.Severity
 import dev.devhaul.core.check.checkDocker
@@ -28,32 +29,36 @@ class Check(
         .help(text.folderHelp)
         .default(Path.of(""))
 
+    private val json by option("--json", help = text.jsonHelp).flag()
+    private val redact by option("--redact", help = text.redactHelp).flag()
+
     override fun help(context: Context) = text.checkHelp
 
     override fun run() {
         val root = directory.toRealPath()
         val inspection = CompletableFuture.supplyAsync(inspectDocker)
         val checkup = checkUp(root)
-        val docker = inspection.join()
-        val rows = rows(root, checkup, docker)
-        echo(render(checkup, rows, docker.installed))
-        if (nothingFound(checkup) || rows.any { it.severity == Severity.UNKNOWN }) throw ProgramResult(1)
+        val found = Report(root, checkup, inspection.join())
+        val report = if (redact) Redactor().redact(found) else found
+        echo(if (json) renderJson(report, devhaulVersion()) else render(report))
+        if (report.nothingFound || !report.complete) throw ProgramResult(1)
     }
 
     private class Row(val severity: Severity, val name: String, val message: String)
 
     /** [1] 파일과 Docker 의 진단 결과를 한 목록으로 */
-    private fun rows(root: Path, checkup: Checkup, docker: DockerCheckup): List<Row> =
-        checkup.findings.map { Row(it.kind.severity, displayName(root, it.path), text.describe(it.problem)) } +
-            docker.findings.map { Row(it.kind.severity, it.name, text.describe(it.problem)) }
+    private fun rows(report: Report): List<Row> =
+        report.checkup.findings.map { Row(it.kind.severity, displayName(report.root, it.path), text.describe(it.problem)) } +
+            report.docker.findings.map { Row(it.kind.severity, it.name ?: "Docker", text.describe(it.problem)) }
 
     /** [2] 사람이 읽는 결과. 아직 조사하지 않는 것도 알려 안전하다고 오해하지 않게 한다 */
-    private fun render(checkup: Checkup, rows: List<Row>, dockerInstalled: Boolean): String = buildString {
+    private fun render(report: Report): String = buildString {
+        val rows = rows(report)
         val (failed, losses) = rows.partition { it.severity == Severity.UNKNOWN }
-        val repositories = checkup.repositories.size
+        val repositories = report.checkup.repositories.size
         appendLine(
             when {
-                nothingFound(checkup) -> text.nothingFound
+                report.nothingFound -> text.nothingFound
                 losses.isEmpty() -> text.noLosses(repositories)
                 else -> text.losses(losses.size, repositories)
             },
@@ -70,11 +75,9 @@ class Check(
             }
         }
         appendLine()
-        if (!dockerInstalled) appendLine(text.dockerNotFound)
+        if (!report.docker.installed) appendLine(text.dockerNotFound)
         append(text.limits.joinToString("\n"))
     }
-
-    private fun nothingFound(checkup: Checkup) = checkup.repositories.isEmpty() && checkup.projects.isEmpty()
 }
 
 /** [3] 조사한 폴더 기준의 이름. 파일 이름의 제어 문자는 터미널을 조작할 수 있어 바꾼다 */

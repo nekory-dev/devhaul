@@ -61,7 +61,7 @@ class DockerCheckTest {
             listOf(
                 "uploads" to Problem.DockerVolume(listOf("web")),
                 "old" to Problem.DockerVolume(emptyList()),
-                "Docker" to Problem.UnnamedVolumes(1),
+                null to Problem.UnnamedVolumes(1),
             ),
             findings.map { it.name to it.problem },
         )
