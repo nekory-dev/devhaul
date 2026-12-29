@@ -52,6 +52,7 @@ object English : Messages {
         Problem.SecretSetting -> "settings file not in Git"
         Problem.SecretKey -> "key file not in Git"
         Problem.Keystore -> "keystore not in Git. If it signs an app, losing it means you can no longer update that app"
+        is Problem.IgnoredFiles -> "ignored by Git: ${shorten(problem.entries) { "and $it more" }}. Keep what you cannot recreate"
         is Problem.LocalDatabase -> {
             val state = if (problem.running) "running" else "stopped"
             "${problem.database} data ($state, ${place(problem)}). Move it with a dump, not by copying files"
@@ -84,5 +85,13 @@ object English : Messages {
 
     private fun count(count: Int, one: String, many: String = one + "s") = "$count ${if (count == 1) one else many}"
 }
+
+/** 너무 긴 목록은 앞의 몇 개만 보여 준다. 전체는 `--json` 에 있다 */
+internal fun shorten(names: List<String>, more: (Int) -> String): String {
+    val shown = names.take(MAX_NAMES).joinToString()
+    return if (names.size > MAX_NAMES) "$shown ${more(names.size - MAX_NAMES)}" else shown
+}
+
+private const val MAX_NAMES = 5
 
 internal fun withDetail(message: String, detail: String?) = if (detail.isNullOrBlank()) message else "$message ($detail)"

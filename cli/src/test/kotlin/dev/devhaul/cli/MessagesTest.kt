@@ -26,6 +26,8 @@ class MessagesTest {
         Problem.SecretSetting,
         Problem.SecretKey,
         Problem.Keystore,
+        Problem.IgnoredFiles(listOf("a", "b/")),
+        Problem.IgnoredFiles(List(7) { "f$it" }),
         Problem.LocalDatabase("MySQL", running = true, volumes = listOf("a"), unnamedVolumes = 1),
         Problem.LocalDatabase("MySQL", running = false, usesFolder = true),
         Problem.LocalDatabase("MySQL", running = false),
@@ -55,6 +57,8 @@ class MessagesTest {
     @Test
     fun `영어의 단수와 복수를 구분한다`() {
         assertEquals(listOf("1 stash", "2 stashes"), listOf(1, 2).map { English.describe(Problem.Stash(it)) })
+        val files = Problem.IgnoredFiles(List(7) { "f$it" })
+        assertEquals("ignored by Git: f0, f1, f2, f3, f4 and 2 more. Keep what you cannot recreate", English.describe(files))
         assertEquals("Found nothing you would lose in 0 repositories.", English.noLosses(0))
         assertEquals("1 check failed. Please check by hand.", English.failures(1))
     }

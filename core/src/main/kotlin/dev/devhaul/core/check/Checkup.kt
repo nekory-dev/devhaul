@@ -5,8 +5,8 @@ import dev.devhaul.core.git.GitNotFoundException
 import dev.devhaul.core.git.RemoteLocation
 import dev.devhaul.core.git.countStashes
 import dev.devhaul.core.git.findRemoteLocation
-import dev.devhaul.core.git.findUncommittedChanges
 import dev.devhaul.core.git.findUnpushedCommits
+import dev.devhaul.core.git.readWorkingTree
 import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -52,7 +52,7 @@ private fun checkRepositories(paths: List<Path>): List<Finding> {
 
 /** [4] 저장소 하나 진단. 항목 하나가 실패해도 나머지 항목은 조사 */
 private fun checkRepository(path: Path): List<Finding> =
-    listOf(::checkCommits, ::checkChanges, ::checkStashes, ::checkSecrets)
+    listOf(::checkCommits, ::checkWorkingTree, ::checkStashes, ::checkSecrets)
         .flatMap { check ->
             try {
                 check(path)
@@ -77,9 +77,11 @@ private fun checkCommits(path: Path): List<Finding> {
     }
 }
 
-private fun checkChanges(path: Path): List<Finding> {
-    val changes = findUncommittedChanges(path)
-    return if (changes.modified + changes.untracked == 0) emptyList() else listOf(Finding(path, Problem.Uncommitted(changes)))
+private fun checkWorkingTree(path: Path): List<Finding> {
+    val tree = readWorkingTree(path)
+    val changed = tree.changes.modified + tree.changes.untracked > 0
+    val uncommitted = if (changed) listOf(Finding(path, Problem.Uncommitted(tree.changes))) else emptyList()
+    return uncommitted + checkIgnoredFiles(path, tree.ignored)
 }
 
 private fun checkStashes(path: Path): List<Finding> {

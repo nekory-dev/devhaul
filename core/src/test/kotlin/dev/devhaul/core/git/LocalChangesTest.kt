@@ -21,13 +21,13 @@ class LocalChangesTest {
     @Test
     fun `수정한 파일과 추가하지 않은 파일을 센다`() {
         val repository = repository()
-        assertEquals(UncommittedChanges(0, 0), findUncommittedChanges(repository.path))
+        assertEquals(UncommittedChanges(0, 0), readWorkingTree(repository.path).changes)
         repository.path.resolve("a.txt").writeText("22")
         repository.path.resolve("ignored").createDirectories().resolve("x").writeText("x")
         val folder = repository.path.resolve("새 폴더").createDirectories()
         folder.resolve("하나").writeText("1")
         folder.resolve("둘").writeText("2")
-        assertEquals(UncommittedChanges(1, 2), findUncommittedChanges(repository.path))
+        assertEquals(UncommittedChanges(1, 2), readWorkingTree(repository.path).changes)
     }
 
     @Test

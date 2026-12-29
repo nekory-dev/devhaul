@@ -46,6 +46,7 @@ class JsonOutputTest {
                         Finding(repository, Problem.Unpushed(commits)),
                         Finding(repository.resolve("src/secret.jks"), Problem.Keystore),
                         Finding(repository.resolve(".env"), Problem.SecretSetting),
+                        Finding(repository, Problem.IgnoredFiles(listOf("CLAUDE.md", "secret-notes/secret.txt", "secret-dir/"))),
                         Finding(repository, Problem.CheckFailed(FailureReason.GIT_FAILED, "secret-path")),
                     ),
                 ),
@@ -106,10 +107,13 @@ class JsonOutputTest {
     fun `이름을 가리면 어느 출력에도 원래 이름이 없다`() {
         val redacted = Redactor().redact(sensitive)
         assertFalse("secret-" in renderJson(redacted, "1.0").replace("secrets_outside", ""))
+        assertFalse("secret.txt" in renderJson(redacted, "1.0"))
         assertFalse("secret.jks" in renderJson(redacted, "1.0"))
         val findings = parse(redacted).findings()
         assertEquals(listOf(".", "name-1", "name-1/src/name-3", "name-1/.env"), findings.take(4).map { it.text("path") })
         assertEquals("""["main","branch-1"]""", findings[1].getValue("details").jsonObject["branches"].toString())
+        val entries = findings[4].getValue("details").jsonObject["entries"].toString()
+        assertTrue(Regex("""\["CLAUDE.md","name-\d+/name-\d+","name-\d+/"]""").matches(entries), entries)
     }
 
     @Test

@@ -38,6 +38,7 @@ internal class Redactor {
         is Problem.Unpushed -> problem.copy(commits = problem.commits.copy(branches = problem.commits.branches.map(::branch)))
         is Problem.LocalDatabase -> problem.copy(volumes = problem.volumes.map(::name))
         is Problem.DockerVolume -> problem.copy(containers = problem.containers.map(::name))
+        is Problem.IgnoredFiles -> problem.copy(entries = problem.entries.map(::entry))
         is Problem.CheckFailed -> problem.copy(detail = null)
         is Problem.NoRemote, is Problem.Uncommitted, is Problem.Stash, is Problem.UnnamedVolumes,
         Problem.ProjectWithoutGit, Problem.FolderRemote, Problem.SecretSetting, Problem.SecretKey, Problem.Keystore,
@@ -47,12 +48,15 @@ internal class Redactor {
     private fun name(name: String) =
         if (name in COMMON_NAMES) name else names.getOrPut(name) { "name-${names.size + 1}" }
 
+    /** 폴더를 뜻하는 끝의 `/` 는 남긴다 */
+    private fun entry(entry: String) = entry.split('/').joinToString("/") { if (it.isEmpty()) it else name(it) }
+
     private fun branch(name: String) =
         if (name in COMMON_BRANCHES) name else branches.getOrPut(name) { "branch-${branches.size + 1}" }
 
     private companion object {
         /** 누구나 쓰는 이름이라 가리지 않는다 */
-        val COMMON_NAMES = setOf(".env", ".env.local", "src", "main", "test", "resources")
+        val COMMON_NAMES = setOf(".env", ".env.local", "src", "main", "test", "resources", "CLAUDE.md", "AGENTS.md", ".claude", ".vscode")
         val COMMON_BRANCHES = setOf("main", "master", "develop")
     }
 }
