@@ -1,0 +1,77 @@
+package dev.devhaul.cli
+
+import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.Problem
+import dev.devhaul.core.check.Severity
+
+object Korean : Messages {
+    override val appHelp = "개발 환경을 다른 컴퓨터로 안전하게 옮긴다. (개발 중)"
+    override val checkHelp = "지금 이 컴퓨터를 반납하면 잃는 것을 찾는다. 읽기만 하고 아무것도 바꾸지 않는다."
+    override val folderHelp = "조사할 폴더. 아래의 Git 저장소와 프로젝트를 모두 찾는다 (기본값: 현재 폴더)"
+    override val unsupportedSystem = "지원하지 않는 운영체제"
+
+    override val nothingFound = "Git 저장소나 프로젝트를 찾지 못했다. 저장소 안의 폴더라면 저장소의 최상위 폴더를 지정한다."
+
+    override fun noLosses(repositories: Int) = "저장소 ${repositories}개에서 잃을 것을 찾지 못했다."
+
+    override fun losses(count: Int, repositories: Int) = "지금 반납하면 잃는 것 ${count}건 (저장소 ${repositories}개 조사)"
+
+    override fun failures(count: Int) = "조사하지 못한 것 ${count}건. 직접 확인해야 한다."
+
+    override val limits = listOf(
+        "원격과의 비교는 마지막 fetch 또는 push 기준이다.",
+        "비밀 파일은 이름으로만 찾는다. 내용은 읽지 않는다.",
+        "아직 조사하지 않는 것: 프로젝트 밖의 비밀 파일(SSH 키 등), Docker 밖의 DB, 프로젝트로 보이지 않는 폴더, bare 저장소",
+    )
+    override val dockerNotFound = "docker 명령을 찾지 못해 Docker 는 조사하지 않았다."
+
+    override fun label(severity: Severity) = when (severity) {
+        Severity.DANGER -> "위험"
+        Severity.CAUTION -> "주의"
+        Severity.UNKNOWN -> "실패"
+    }
+
+    override fun describe(problem: Problem) = when (problem) {
+        Problem.ProjectWithoutGit -> "Git 저장소가 아닌 프로젝트"
+        is Problem.NoRemote -> "원격 저장소 없음 (커밋 ${problem.commits}개)"
+        is Problem.Unpushed -> {
+            val places = problem.commits.branches + if (problem.commits.detachedHead) listOf("브랜치 없음") else emptyList()
+            "푸시하지 않은 커밋 ${problem.commits.count}개 (${places.joinToString()})"
+        }
+        is Problem.Uncommitted ->
+            "커밋하지 않은 변경 (수정 ${problem.changes.modified}개, 추가하지 않은 파일 ${problem.changes.untracked}개)"
+        is Problem.Stash -> "stash ${problem.count}개"
+        Problem.FolderRemote -> "원격 저장소가 폴더. 이 컴퓨터에 있으면 함께 잃음"
+        Problem.SecretSetting -> "Git 에 없는 설정 파일"
+        Problem.SecretKey -> "Git 에 없는 키 파일"
+        Problem.Keystore -> "Git 에 없는 키 저장소. 앱 서명 키라면 잃었을 때 앱을 업데이트할 수 없음"
+        is Problem.LocalDatabase -> {
+            val state = if (problem.running) "실행 중" else "꺼져 있음"
+            "${problem.database} 데이터 ($state, ${place(problem)}). 파일 복사 대신 덤프로 옮겨야 함"
+        }
+        is Problem.DockerVolume -> {
+            val containers = problem.containers.joinToString()
+            "Docker 볼륨 (${if (containers.isEmpty()) "사용하는 컨테이너 없음" else "사용하는 컨테이너: $containers"})"
+        }
+        is Problem.UnnamedVolumes -> "이름 없는 볼륨 ${problem.count}개"
+        is Problem.CheckFailed -> withDetail(reason(problem.reason), problem.detail)
+    }
+
+    private fun place(database: Problem.LocalDatabase): String {
+        val volumes = database.volumes + List(database.unnamedVolumes) { "(이름 없음)" }
+        return when {
+            volumes.isNotEmpty() -> "Docker 볼륨 ${volumes.joinToString()}"
+            database.usesFolder -> "연결한 폴더"
+            else -> "컨테이너 안에만 있음"
+        }
+    }
+
+    private fun reason(reason: FailureReason) = when (reason) {
+        FailureReason.UNREADABLE -> "열 수 없어 조사하지 못함"
+        FailureReason.GIT_NOT_FOUND -> "git 을 실행할 수 없음. 설치와 PATH 를 확인한다"
+        FailureReason.GIT_FAILED -> "git 으로 이 저장소를 읽지 못함"
+        FailureReason.DOCKER_REMOTE -> "다른 컴퓨터의 Docker 에 연결되어 있어 이 컴퓨터의 Docker 를 조사하지 못함"
+        FailureReason.DOCKER_TIMEOUT -> "응답이 없어 조사하지 못함. Docker 상태를 확인하고 다시 실행한다"
+        FailureReason.DOCKER_FAILED -> "조사하지 못함. Docker 를 켜고 다시 실행한다"
+    }
+}

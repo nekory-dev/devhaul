@@ -52,11 +52,13 @@ internal fun checkProjectSecrets(project: Path): List<Finding> =
         if (kind == null || ordinary) null else finding(kind, file)
     }
 
-private fun finding(kind: SecretKind, file: Path) = when (kind) {
-    SecretKind.ENVIRONMENT, SecretKind.SPRING_SETTING -> Finding(FindingKind.SECRET_SETTING, file, "Git 에 없는 설정 파일")
-    SecretKind.KEY -> Finding(FindingKind.SECRET_KEY, file, "Git 에 없는 키 파일")
-    SecretKind.KEYSTORE ->
-        Finding(FindingKind.KEYSTORE, file, "Git 에 없는 키 저장소. 앱 서명 키라면 잃었을 때 앱을 업데이트할 수 없음")
+private fun finding(kind: SecretKind, file: Path): Finding {
+    val problem = when (kind) {
+        SecretKind.ENVIRONMENT, SecretKind.SPRING_SETTING -> Problem.SecretSetting
+        SecretKind.KEY -> Problem.SecretKey
+        SecretKind.KEYSTORE -> Problem.Keystore
+    }
+    return Finding(file, problem)
 }
 
 /** 다시 만들 수 있는 폴더. 설정 파일의 복사본과 라이브러리의 시험용 키가 많다 */
