@@ -74,6 +74,37 @@ class CheckTest {
     }
 
     @Test
+    fun `같은 문제가 세 곳 이상이면 묶고 하나뿐인 문제를 먼저 보여 준다`() {
+        listOf("a", "b", "c").forEach { root.resolve("projects/$it").createDirectories().resolve("pom.xml").writeText("") }
+        FakeRepository.create(root, "projects/study-board").commit("하나")
+        val lines = check().stdout.lines()
+        assertEquals("지금 반납하면 잃는 것 4건 (저장소 1개 조사)", lines[0])
+        assertEquals("[위험] study-board  원격 저장소 없음 (커밋 1개)", lines[2])
+        assertEquals("[위험] Git 저장소가 아닌 프로젝트 (3곳)", lines[3])
+        assertEquals("    a, b, c", lines[4])
+    }
+
+    @Test
+    fun `두 곳이면 묶지 않는다`() {
+        listOf("a", "b").forEach { root.resolve("projects/$it").createDirectories().resolve("pom.xml").writeText("") }
+        assertEquals(listOf("[위험] a  Git 저장소가 아닌 프로젝트", "[위험] b  Git 저장소가 아닌 프로젝트"), check().stdout.lines().subList(2, 4))
+    }
+
+    @Test
+    fun `줄여 쓴 문장이 같아도 내용이 다르면 묶지 않는다`() {
+        FakeRepository.create(root, "projects/study-board")
+        val findings = listOf("x", "y", "z").map { DockerFinding(it, Problem.IgnoredFiles(List(5) { n -> "f$n" } + it)) }
+        val lines = check(DockerCheckup(true, findings)).stdout.lines()
+        assertEquals(3, lines.count { "f4 외 1개" in it })
+    }
+
+    @Test
+    fun `모은 이름이 길면 이름 사이에서 줄을 바꾼다`() {
+        assertEquals(listOf("aaaa, bbbb,", "cccc"), wrap(listOf("aaaa", "bbbb", "cccc"), width = 12))
+        assertEquals(listOf("long-name,", "b"), wrap(listOf("long-name", "b"), width = 5))
+    }
+
+    @Test
     fun `영어로 보여 준다`() {
         FakeRepository.create(root, "projects/study-board").commit("one")
         val docker = DockerCheckup(true, listOf(DockerFinding("shop-mysql", Problem.LocalDatabase("MySQL", true, listOf("shop-data")))))
