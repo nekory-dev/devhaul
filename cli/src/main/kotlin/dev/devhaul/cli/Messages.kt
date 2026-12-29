@@ -13,6 +13,7 @@ interface Messages {
     val redactHelp: String
     val unsupportedSystem: String
     val localeWarning: String
+    val pack: PackMessages
 
     val nothingFound: String
     fun noLosses(repositories: Int): String

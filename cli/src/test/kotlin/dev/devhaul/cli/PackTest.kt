@@ -1,0 +1,143 @@
+package dev.devhaul.cli
+
+import com.github.ajalt.clikt.testing.test
+import dev.devhaul.core.git.FakeRepository
+import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.parallel.Execution
+import org.junit.jupiter.api.parallel.ExecutionMode
+import java.nio.file.Path
+import java.time.LocalDateTime
+import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.pathString
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** 비밀번호 계산에 메모리를 많이 써서 하나씩 돌린다 */
+@Execution(ExecutionMode.SAME_THREAD)
+class PackTest {
+    @TempDir
+    lateinit var root: Path
+
+    private val usb by lazy { root.resolve("usb").createDirectories() }
+    private val good = "fake test password"
+
+    private class Answers(vararg answers: String?, override val interactive: Boolean = true) : UserInput {
+        private val left = ArrayDeque(answers.toList())
+        override fun line(prompt: String) = left.removeFirst()
+        override fun password(prompt: String) = left.removeFirst()
+    }
+
+    private fun project() {
+        FakeRepository.create(root, "projects/shop-api").commit("하나")
+        root.resolve("projects/shop-api/.env").writeText("PASSWORD=fake-value")
+        root.resolve("projects/shop-api/release.jks").writeText("fake")
+    }
+
+    private fun pack(vararg args: String, input: UserInput = Answers(), messages: Messages = Korean) =
+        Pack(messages, input).test(listOf(root.resolve("projects").createDirectories().pathString) + args)
+
+    private fun bundles() = usb.listDirectoryEntries().map { it.name }
+
+    @Test
+    fun `저장 위치가 없으면 미리보기만 한다`() {
+        project()
+        val result = pack()
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶을 것: 프로젝트 1개")
+        assertContains(result.stdout, "묶지 않는 비밀 파일 (2)")
+        assertContains(result.stdout, "아무것도 쓰지 않았다")
+        assertFalse("fake-value" in result.output)
+    }
+
+    @Test
+    fun `다시 만들 수 있는 것은 이름마다 세고 Docker 는 묶지 않는다고 알린다`() {
+        listOf("a", "b").forEach {
+            root.resolve("projects/$it/node_modules").createDirectories()
+            root.resolve("projects/$it/package.json").writeText("{}")
+        }
+        listOf("._a", "._b", "photo.jpg").forEach { root.resolve("projects/$it").writeText("") }
+        val output = pack().stdout
+        assertContains(output, "node_modules (2)")
+        assertContains(output, "photo.jpg, ._* (2)")
+        assertContains(output, "Docker 의 DB")
+    }
+
+    @Test
+    fun `비밀번호를 두 번 받아 묶는다`() {
+        project()
+        val result = pack("--to", usb.pathString, input = Answers(good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶고 확인했다")
+        assertTrue(bundles().single().endsWith(".haul"))
+        assertFalse(good in result.output)
+    }
+
+    @Test
+    fun `비밀번호가 짧거나 다르거나 깨졌으면 쓰지 않는다`() {
+        project()
+        val answers = listOf(Answers("short"), Answers(good, "different password"), Answers("비밀번호\u0000비밀번호입니다"), Answers(null))
+        answers.forEach { assertEquals(1, pack("--to", usb.pathString, input = it).statusCode) }
+        assertTrue(bundles().isEmpty())
+    }
+
+    @Test
+    fun `비밀 설정을 모두 묶을 때는 확인받고 키는 넣지 않는다`() {
+        project()
+        val refused = pack("--with-secrets", "--to", usb.pathString, input = Answers("n"))
+        assertEquals(1, refused.statusCode)
+        assertContains(refused.output, "취소했다")
+        assertTrue(bundles().isEmpty())
+        val unattended = pack("--with-secrets", "--to", usb.pathString, input = Answers(good, interactive = false))
+        assertContains(unattended.output, "--yes")
+        val accepted = pack("--with-secrets", "--to", usb.pathString, input = Answers("y", good, good))
+        assertEquals(0, accepted.statusCode, accepted.output)
+        assertContains(accepted.stdout, "묶을 비밀 파일 (1)")
+        assertContains(accepted.stdout, "묶지 않는 비밀 파일 (1)")
+    }
+
+    @Test
+    fun `비밀 파일을 파일이나 프로젝트로 고른다`() {
+        project()
+        val byProject = pack("--secret", "shop-api").stdout
+        assertContains(byProject, "묶을 비밀 파일 (1)")
+        val byFile = pack("--secret", "shop-api", "--secret", "shop-api/release.jks").stdout
+        assertContains(byFile, "묶을 비밀 파일 (2)")
+        val wrong = pack("--secret", "shop-api/none")
+        assertEquals(1, wrong.statusCode)
+        assertContains(wrong.output, "묶을 비밀 파일이 없는 위치")
+    }
+
+    @Test
+    fun `터미널이 아니면 비밀번호를 한 번만 읽는다`() {
+        project()
+        val result = pack("--to", usb.pathString, input = Answers(good, interactive = false), messages = English)
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "Packed and checked")
+    }
+
+    @Test
+    fun `묶을 것이 없거나 읽지 못한 저장소가 있으면 1 로 끝낸다`() {
+        assertEquals(1, pack().statusCode)
+        project()
+        root.resolve("projects/broken").createDirectories().resolve(".git").writeText("gitdir: 없는 폴더")
+        val result = pack()
+        assertEquals(1, result.statusCode)
+        assertContains(result.stdout, "묶지 못함. git 으로")
+    }
+
+    @Test
+    fun `이름과 크기를 만든다`() {
+        val now = LocalDateTime.of(2026, 1, 2, 3, 4)
+        val first = bundlePath(usb, now)
+        assertEquals("devhaul-2026-01-02-0304.haul", first.name)
+        first.writeText("")
+        assertEquals("devhaul-2026-01-02-0304-2.haul", bundlePath(usb, now).name)
+        assertEquals(listOf("5 B", "1.5 KB", "2.0 GB", "3.0 TB"), listOf(5, 1536, 2L shl 30, 3L shl 40).map { formatSize(it) })
+    }
+}

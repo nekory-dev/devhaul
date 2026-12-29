@@ -1,0 +1,157 @@
+package dev.devhaul.cli
+
+import dev.devhaul.core.pack.NoteKind
+
+/** pack 명령의 문장. */
+interface PackMessages {
+    val help: String
+    val folderHelp: String
+    val toHelp: String
+    val withSecretsHelp: String
+    val secretHelp: String
+    val yesHelp: String
+
+    val nothingToPack: String
+    fun summary(projects: Int, files: Int, size: String): String
+    fun note(kind: NoteKind): String
+    val outside: String
+    val selectedSecrets: String
+    val leftSecrets: String
+    val keyOnly: String
+    val secretHint: String
+
+    /** pack 이 다루지 않는 것 */
+    val limits: String
+    fun more(count: Int): String
+
+    val preview: String
+    fun unknownSecret(name: String): String
+    fun confirmSecrets(count: Int): String
+    val confirmNeeded: String
+    val cancelled: String
+
+    val password: String
+    val passwordAgain: String
+    val passwordMismatch: String
+    fun passwordTooShort(minimum: Int): String
+    val passwordUnreadable: String
+
+    fun packing(project: String): String
+    val verifying: String
+    fun done(path: String, files: Int, size: String): String
+    val keepPassword: String
+    fun changed(path: String): String
+    fun destinationInside(project: String): String
+    fun failed(reason: String): String
+    val verifyFailed: String
+}
+
+object EnglishPack : PackMessages {
+    override val help = "Pack your projects into one encrypted file for the new computer. Without --to, only shows what would be packed."
+    override val folderHelp = "Folder to pack. Includes all Git repositories and projects under it (default: current folder)"
+    override val toHelp = "Folder or USB drive to save the encrypted file in"
+    override val withSecretsHelp = "Also pack all secret settings such as .env. Does not include keys"
+    override val secretHelp = "Also pack this secret file, or the secret settings of this project. Repeatable. Keys must be named one by one"
+    override val yesHelp = "Do not ask before packing all secret settings"
+
+    override val nothingToPack = "No Git repository or project found. If this folder is inside a repository, use the top folder of that repository."
+    override fun summary(projects: Int, files: Int, size: String) =
+        "To pack: ${count(projects, "project")}, ${count(files, "file")}, $size"
+
+    override fun note(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "Not packed, can be recreated"
+        NoteKind.SECRET -> "Not packed, secret file"
+        NoteKind.JUNCTION -> "Not packed, junction to another folder"
+        NoteKind.GIT_ELSEWHERE -> "Packed, but its Git data is in another folder. Git will not work there on the new computer"
+        NoteKind.SPECIAL -> "Not packed, not a regular file"
+        NoteKind.UNREADABLE -> "COULD NOT BE PACKED, cannot be opened"
+        NoteKind.GIT_FAILED -> "COULD NOT BE PACKED, git cannot read this repository"
+    }
+
+    override val outside = "Not packed, not in a project"
+    override val selectedSecrets = "Secret files to pack"
+    override val leftSecrets = "Secret files that will NOT be packed"
+    override val keyOnly = "key, pick one by one"
+    override val limits =
+        "Databases in Docker, SSH keys and other files outside projects are never packed. Run devhaul check to see what else you have."
+    override val secretHint = "To pack them, add --with-secrets or --secret <file or project>."
+    override fun more(count: Int) = "and $count more"
+
+    override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>."
+    override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
+    override fun confirmSecrets(count: Int) = "Pack ${if (count == 1) "this secret file" else "these $count secret files"}? [y/N] "
+    override val confirmNeeded = "--with-secrets needs your confirmation. Run it in a terminal, or add --yes."
+    override val cancelled = "Cancelled. Nothing was written."
+
+    override val password = "Password for the bundle: "
+    override val passwordAgain = "Same password again: "
+    override val passwordMismatch = "The passwords do not match. Nothing was written."
+    override fun passwordTooShort(minimum: Int) =
+        "The password must have at least $minimum characters. Several random words work well. Nothing was written."
+    override val passwordUnreadable = "Cannot read the password. Use only English letters, digits and symbols. Nothing was written."
+
+    override fun packing(project: String) = "Packing $project"
+    override val verifying = "Reading the bundle back to check it"
+    override fun done(path: String, files: Int, size: String) = "Packed and checked ${count(files, "file")}: $path ($size)"
+    override val keepPassword =
+        "Without the password nobody can open it, including you. Restoring is not available in devhaul yet, so do not erase the old computer."
+    override fun changed(path: String) = "Stopped because this file changed or disappeared while packing: $path. Close programs using it and try again."
+    override fun destinationInside(project: String) = "Cannot save the bundle inside $project, which is being packed. Choose another folder."
+    override fun failed(reason: String) = "Could not write the bundle. Check free space and permissions: $reason"
+    override val verifyFailed = "The bundle did not read back correctly and was removed. The drive may be faulty."
+
+    private fun count(number: Int, noun: String) = if (number == 1) "1 $noun" else "$number ${noun}s"
+}
+
+object KoreanPack : PackMessages {
+    override val help = "프로젝트를 새 컴퓨터로 옮길 암호화한 파일 하나로 묶는다. --to 가 없으면 무엇을 묶을지만 보여 준다."
+    override val folderHelp = "묶을 폴더. 아래의 Git 저장소와 프로젝트를 모두 묶는다 (기본값: 현재 폴더)"
+    override val toHelp = "암호화한 파일을 저장할 폴더나 USB"
+    override val withSecretsHelp = ".env 같은 비밀 설정도 모두 묶는다. 키는 들어가지 않는다"
+    override val secretHelp = "이 비밀 파일이나 이 프로젝트의 비밀 설정도 묶는다. 여러 번 쓸 수 있다. 키는 하나씩 적어야 한다"
+    override val yesHelp = "비밀 설정을 모두 묶기 전에 묻지 않는다"
+
+    override val nothingToPack = "Git 저장소나 프로젝트를 찾지 못했다. 저장소 안의 폴더라면 저장소의 최상위 폴더를 지정한다."
+    override fun summary(projects: Int, files: Int, size: String) = "묶을 것: 프로젝트 ${projects}개, 파일 ${files}개, $size"
+
+    override fun note(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "묶지 않음. 다시 만들 수 있음"
+        NoteKind.SECRET -> "묶지 않음. 비밀 파일"
+        NoteKind.JUNCTION -> "묶지 않음. 다른 폴더로 이어지는 정션"
+        NoteKind.GIT_ELSEWHERE -> "묶지만 Git 정보가 다른 폴더에 있어, 새 컴퓨터에서는 여기서 Git 을 쓸 수 없음"
+        NoteKind.SPECIAL -> "묶지 않음. 일반 파일이 아님"
+        NoteKind.UNREADABLE -> "묶지 못함. 열 수 없음"
+        NoteKind.GIT_FAILED -> "묶지 못함. git 으로 이 저장소를 읽을 수 없음"
+    }
+
+    override val outside = "묶지 않음. 프로젝트에 들어 있지 않음"
+    override val selectedSecrets = "묶을 비밀 파일"
+    override val leftSecrets = "묶지 않는 비밀 파일"
+    override val keyOnly = "키. 하나씩 골라야 함"
+    override val limits =
+        "Docker 의 DB 와 SSH 키처럼 프로젝트 밖에 있는 것은 묶지 않는다. 더 있는지는 devhaul check 로 확인한다."
+    override val secretHint = "묶으려면 --with-secrets 나 --secret <파일 또는 프로젝트> 를 붙인다."
+    override fun more(count: Int) = "그 밖에 ${count}개"
+
+    override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다."
+    override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."
+    override fun confirmSecrets(count: Int) = "이 비밀 파일 ${count}개를 묶을까? [y/N] "
+    override val confirmNeeded = "--with-secrets 는 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."
+    override val cancelled = "취소했다. 아무것도 쓰지 않았다."
+
+    override val password = "묶음의 비밀번호: "
+    override val passwordAgain = "같은 비밀번호를 한 번 더: "
+    override val passwordMismatch = "두 비밀번호가 다르다. 아무것도 쓰지 않았다."
+    override fun passwordTooShort(minimum: Int) = "비밀번호는 ${minimum}자 이상이어야 한다. 아무 단어나 여러 개 이으면 좋다. 아무것도 쓰지 않았다."
+    override val passwordUnreadable = "비밀번호를 읽을 수 없다. 영문자, 숫자, 기호만 쓴다. 아무것도 쓰지 않았다."
+
+    override fun packing(project: String) = "묶는 중: $project"
+    override val verifying = "묶음을 다시 읽어 확인하는 중"
+    override fun done(path: String, files: Int, size: String) = "파일 ${files}개를 묶고 확인했다: $path ($size)"
+    override val keepPassword =
+        "비밀번호를 잊으면 아무도 열 수 없다. devhaul 에는 아직 푸는 기능이 없으니 옛 컴퓨터를 지우지 않는다."
+    override fun changed(path: String) = "묶는 동안 바뀌거나 사라진 파일이 있어 멈췄다: $path. 사용 중인 프로그램을 끄고 다시 실행한다."
+    override fun destinationInside(project: String) = "묶을 프로젝트 안에는 저장할 수 없다: $project. 다른 폴더를 고른다."
+    override fun failed(reason: String) = "묶음을 쓰지 못했다. 남은 용량과 권한을 확인한다: $reason"
+    override val verifyFailed = "묶음을 다시 읽은 결과가 달라 지웠다. 저장 장치에 문제가 있을 수 있다."
+}

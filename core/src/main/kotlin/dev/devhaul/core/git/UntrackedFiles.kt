@@ -14,3 +14,7 @@ internal fun findUntrackedFiles(repository: Path, excludedFolders: Set<String>):
         .filterNot { it.endsWith("/") }
         .map(repository::resolve)
 }
+
+/** [2] Git 이 관리하는 파일. 커밋하지 않았어도 추가했으면 포함 */
+internal fun findTrackedFiles(repository: Path): Set<Path> =
+    GitCommand(repository).records("ls-files", "-z").mapTo(HashSet(), repository::resolve)
