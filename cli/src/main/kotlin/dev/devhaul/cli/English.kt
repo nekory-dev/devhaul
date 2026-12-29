@@ -11,6 +11,8 @@ object English : Messages {
     override val jsonHelp = "Print the result as JSON for other programs"
     override val redactHelp = "Hide folder, branch, container and volume names so that you can share the result"
     override val unsupportedSystem = "unsupported operating system"
+    override val localeWarning =
+        "Warning: your locale is not UTF-8, so names with non-English letters cannot be read. Run this first: export LC_ALL=C.UTF-8"
 
     override val nothingFound =
         "No Git repository or project found. If this folder is inside a repository, pass the top folder of that repository."

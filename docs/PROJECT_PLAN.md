@@ -171,7 +171,7 @@ Platform Adapter      Windows / macOS / Linux
 | 암호화 | age 형식 | 직접 만들지 않는다. Kotlin 구현 [kage](https://github.com/android-password-store/kage) 와 `age` 실행 파일 호출을 1단계 뒤에 비교한다. kage 는 0.x 버전이고 README 에 age v1.2.0 기준이라고 적혀 있다 |
 | Git 조사 | 설치된 `git` 호출 | 사용자의 실제 설정과 같은 결과를 얻는다 |
 | 시험 | JUnit 6, Testcontainers | DB 덤프와 복원 시험에 필요 |
-| 배포 | jpackage | 새 컴퓨터에는 Java 가 없을 수 있어 실행 환경을 함께 묶는다. OS 마다 따로 빌드한다 |
+| 배포 | jpackage | 새 컴퓨터에는 Java 가 없을 수 있어 실행 환경을 함께 묶는다. OS 마다 따로 빌드한다. 압축 파일 (2026-12-30, Windows x64 24MB, Linux x64 27MB) |
 | 화면 | Compose Multiplatform | 5단계. `core` 를 같은 프로세스에서 바로 쓴다. Electron 은 Node.js 와 Java 를 함께 배포해야 해서 고르지 않는다 |
 | 로컬 LLM | 미정 | 6단계. 실행 방식, 모델, 라이선스, 필요한 메모리를 그때 비교한다 |
 
@@ -237,6 +237,7 @@ Spring Boot 는 쓰지 않는다. 판단한 것을 실행하는 일은 `core` �
 - 필요한 도구: 프로젝트가 요구하는 JDK, Gradle, Node.js 버전
 - 사람이 읽는 출력. 영어와 한국어 (2026-12-29 구현)
 - `--json` 출력과 이름을 가리는 `--redact` (2026-12-29 구현)
+- Java 없이 실행되는 압축 파일 (2026-12-30 구현. 설치 프로그램과 서명은 4단계)
 - **완료 조건**: 동료 3명 이상이 실제 컴퓨터에서 돌려 보고, 몰랐던 항목을 찾은 사례가 나온다. 나오지 않으면 2단계로 가지 않고 방향을 다시 본다
 
 ### 2단계: 포장과 풀기 `plan`, `pack`, `unpack`

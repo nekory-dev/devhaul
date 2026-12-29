@@ -11,6 +11,8 @@ object Korean : Messages {
     override val jsonHelp = "다른 프로그램이 읽을 수 있게 JSON 으로 출력한다"
     override val redactHelp = "결과를 남에게 보여 줄 수 있게 폴더, 브랜치, 컨테이너, 볼륨 이름을 가린다"
     override val unsupportedSystem = "지원하지 않는 운영체제"
+    override val localeWarning =
+        "경고: 언어 설정이 UTF-8 이 아니어서 한글 등이 든 이름을 읽을 수 없다. 먼저 실행한다: export LC_ALL=C.UTF-8"
 
     override val nothingFound = "Git 저장소나 프로젝트를 찾지 못했다. 저장소 안의 폴더라면 저장소의 최상위 폴더를 지정한다."
 
