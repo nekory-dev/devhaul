@@ -8,6 +8,8 @@ object English : Messages {
     override val appHelp = "Move your development environment to another computer safely. (work in progress)"
     override val checkHelp = "Find what you would lose if you gave up this computer now. Read-only: nothing is changed."
     override val folderHelp = "Folder to check. Every Git repository and project below it is included (default: current folder)"
+    override val jsonHelp = "Print the result as JSON for other programs"
+    override val redactHelp = "Hide folder, branch, container and volume names so that you can share the result"
     override val unsupportedSystem = "unsupported operating system"
 
     override val nothingFound =

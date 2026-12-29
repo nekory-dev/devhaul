@@ -9,6 +9,8 @@ interface Messages {
     val appHelp: String
     val checkHelp: String
     val folderHelp: String
+    val jsonHelp: String
+    val redactHelp: String
     val unsupportedSystem: String
 
     val nothingFound: String

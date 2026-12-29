@@ -6,8 +6,8 @@ import java.io.IOException
 import java.time.Duration
 import java.util.concurrent.TimeoutException
 
-/** @property name 컨테이너나 볼륨 이름 */
-data class DockerFinding(val name: String, val problem: Problem) {
+/** @property name 컨테이너나 볼륨 이름. Docker 전체에 대한 것이면 null */
+data class DockerFinding(val name: String?, val problem: Problem) {
     val kind get() = problem.kind
 }
 
@@ -19,7 +19,7 @@ fun checkDocker(): DockerCheckup = checkDocker { args -> runProcess(listOf("dock
 
 internal fun checkDocker(run: (List<String>) -> ProcessResult): DockerCheckup {
     fun failed(reason: FailureReason, detail: String? = null) =
-        DockerCheckup(true, listOf(DockerFinding("Docker", Problem.CheckFailed(reason, detail))))
+        DockerCheckup(true, listOf(DockerFinding(null, Problem.CheckFailed(reason, detail))))
 
     fun lines(vararg args: String): List<String> {
         val result = run(args.toList())
@@ -89,7 +89,7 @@ private fun findDockerData(containers: List<Container>, volumes: List<String>): 
             DockerFinding(volume, Problem.DockerVolume(users[volume].orEmpty()))
         }
         if (unnamed.isNotEmpty()) {
-            add(DockerFinding("Docker", Problem.UnnamedVolumes(unnamed.size)))
+            add(DockerFinding(null, Problem.UnnamedVolumes(unnamed.size)))
         }
     }
 }

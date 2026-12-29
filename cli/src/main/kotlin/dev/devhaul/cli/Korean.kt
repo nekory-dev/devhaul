@@ -8,6 +8,8 @@ object Korean : Messages {
     override val appHelp = "개발 환경을 다른 컴퓨터로 안전하게 옮긴다. (개발 중)"
     override val checkHelp = "지금 이 컴퓨터를 반납하면 잃는 것을 찾는다. 읽기만 하고 아무것도 바꾸지 않는다."
     override val folderHelp = "조사할 폴더. 아래의 Git 저장소와 프로젝트를 모두 찾는다 (기본값: 현재 폴더)"
+    override val jsonHelp = "다른 프로그램이 읽을 수 있게 JSON 으로 출력한다"
+    override val redactHelp = "결과를 남에게 보여 줄 수 있게 폴더, 브랜치, 컨테이너, 볼륨 이름을 가린다"
     override val unsupportedSystem = "지원하지 않는 운영체제"
 
     override val nothingFound = "Git 저장소나 프로젝트를 찾지 못했다. 저장소 안의 폴더라면 저장소의 최상위 폴더를 지정한다."
