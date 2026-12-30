@@ -50,9 +50,10 @@ Anything devhaul could not check is reported as `FAILED` instead of being skippe
 
 ## Is it safe to run?
 
-- **Read-only.** It does not change or delete your files, and it does not start or change containers. `pack` and `unpack` only write into the folder you choose with `--to`.
-- **No network.** Nothing is sent anywhere. Remotes are compared as of your last fetch or push.
-- **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack`. Environment variables of containers, which often hold passwords, are not read.
+- **`check` is read-only.** It does not change or delete your files, and it does not start or change containers.
+- **Your projects are never changed or deleted.** `pack`, `unpack` and `receive` write new files into the folder you choose. `send` and `receive` also keep a temporary encrypted copy while they run. `verify` builds in your project folders, as you would yourself.
+- **Nothing leaves your computer unless you ask.** There is no account, server or telemetry. Only `send` offers your projects, encrypted, to your network. `tools --install` and `verify` may download tools and libraries, and ask first. Remotes are compared as of your last fetch or push.
+- **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack` or `send`. Environment variables of containers, which often hold passwords, are not read.
 
 ## Packing
 
@@ -72,7 +73,7 @@ devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env fi
 
 ## Moving the file
 
-A bundle is encrypted, so you can carry it any way you like: a USB drive, a synced cloud folder, or an app such as [LocalSend](https://localsend.org). Keep the password somewhere else. If both computers are on the same network, you do not need a file at all:
+A bundle is encrypted, so you can carry it any way you like: a USB drive, a synced cloud folder, or an app such as [LocalSend](https://localsend.org). Keep the password somewhere else. If both computers are on the same network, you do not need a file at all. Use `send` and `receive`.
 
 ## Sending over the network
 
