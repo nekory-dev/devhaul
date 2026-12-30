@@ -10,7 +10,7 @@
 
 Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
 
-> **Early development.** Diagnosis (`check`), packing (`pack`) and restoring (`unpack`) work today. Databases are not moved yet. **Build your projects on the new computer before you erase the old one.**
+> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) and finding missing tools (`tools`) work today. Installing those tools and moving databases do not yet. **Build your projects on the new computer before you erase the old one.**
 
 ## Example
 
@@ -82,6 +82,22 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # show the plan, a
 - **Windows and Linux are different.** When a bundle moves between them, devhaul adjusts Git settings that depend on the system. On Linux it also restores executable permissions, and changes Windows line endings back to the committed ones in files you did not edit, so that `git status` shows only your own changes. This needs Git.
 - **Reported, not hidden:** names that Windows does not allow, names that differ only in case, links that cannot be created, and the secret files that were left out when packing.
 - It asks before writing. In scripts, add `--yes`.
+
+## Tools your projects need
+
+`devhaul tools ~/projects` shows which JDK and Node.js versions your projects ask for and whether this computer has them. `unpack` shows the same after restoring.
+
+```text
+Tools your projects need
+[MISSING] JDK 21
+    blog, shop-api
+[OK] Node.js >=20
+    shop-web
+```
+
+- It reads `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version` and `.tool-versions` without running them. A version set through a variable is shown as "not stated".
+- `GRADLE GETS IT` means that the project lets Gradle download its JDK.
+- It does not install anything yet.
 
 ## Install
 

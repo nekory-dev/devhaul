@@ -10,7 +10,7 @@
 
 `git clone` 과 패키지 설치만으로는 돌아오지 않는 것들을 찾아, 안전하게 옮기고, 새 컴퓨터에서 실제로 돌아가는지 확인하는 도구.
 
-상태: **개발 초기 (2026-12-30).** `check` 로 Git 저장소, Git 에 없는 프로젝트, 비밀 파일, Docker 의 DB 와 볼륨을 진단하고, `pack` 으로 암호화한 파일 하나로 묶고, `unpack` 으로 복원한다. DB 는 아직 옮기지 않는다. **옛 컴퓨터를 지우기 전에 새 컴퓨터에서 빌드해 본다.**
+상태: **개발 초기 (2026-12-30).** `check` 로 Git 저장소, Git 에 없는 프로젝트, 비밀 파일, Docker 의 DB 와 볼륨을 진단하고, `pack` 으로 암호화한 파일 하나로 묶고, `unpack` 으로 복원한다. `tools` 는 필요한 도구 중 없는 것을 알린다. 도구 설치와 DB 옮기기는 아직 없다. **옛 컴퓨터를 지우기 전에 새 컴퓨터에서 빌드해 본다.**
 
 - 계획서: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
 
@@ -69,6 +69,14 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 - Windows 와 Linux 사이를 옮기면 운영체제에 따라 다른 Git 설정을 맞춘다. Linux 에서는 실행 권한을 주고, 고치지 않은 파일의 Windows 줄바꿈을 커밋된 줄바꿈으로 되돌린다. Git 이 설치되어 있어야 한다.
 - Windows 에서 쓸 수 없는 이름, 대소문자만 다른 이름, 만들 수 없는 링크, 묶을 때 뺀 비밀 파일을 알린다.
 - 쓰기 전에 묻는다. 터미널이 아니면 `--yes` 를 붙인다.
+
+### 필요한 도구
+
+`devhaul tools ~/projects` 는 프로젝트가 요구하는 JDK 와 Node.js 버전이 이 컴퓨터에 있는지 보여 준다. `unpack` 도 복원한 뒤에 보여 준다.
+
+- `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version`, `.tool-versions` 를 실행하지 않고 읽는다. 변수로 적은 버전은 "적혀 있지 않음" 으로 나온다.
+- `Gradle 이 받음` 은 Gradle 이 JDK 를 알아서 내려받게 설정한 프로젝트이다.
+- 아직 설치하지는 않는다.
 
 ## 개발
 

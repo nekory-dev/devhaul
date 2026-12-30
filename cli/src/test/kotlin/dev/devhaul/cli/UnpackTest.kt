@@ -4,6 +4,7 @@ import com.github.ajalt.clikt.testing.test
 import dev.devhaul.core.git.FakeRepository
 import dev.devhaul.core.pack.packBundle
 import dev.devhaul.core.pack.planPack
+import dev.devhaul.core.tools.InstalledTools
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
@@ -35,11 +36,12 @@ class UnpackTest {
         val root = temp.toRealPath()
         FakeRepository.create(root, "old/shop-api").commit("하나")
         root.resolve("old/shop-api/memo.txt").writeText("메모")
+        root.resolve("old/shop-api/build.gradle").writeText("java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }")
         root.resolve("old/shop-api/.env").writeText("PASSWORD=fake-value")
         return packBundle(planPack(root.resolve("old")), emptySet(), root.resolve("a.haul"), password).bundle
     }
 
-    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input).test(listOf(bundle.pathString) + args)
+    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input) { InstalledTools(jdk = setOf(25), node = emptySet()) }.test(listOf(bundle.pathString) + args)
 
     @Test
     fun `내용을 보여 주고 확인받은 뒤에 복원한다`() {
@@ -57,6 +59,8 @@ class UnpackTest {
         assertEquals(0, accepted.statusCode, accepted.output)
         assertEquals("메모", target.resolve("shop-api/memo.txt").readText())
         assertContains(accepted.stdout, "따로 가져오거나 새로 만들어야 하는 비밀 파일 (1)")
+
+        assertContains(accepted.stdout, "[없음] JDK 21")
 
         // 다시 실행해도 이미 있는 프로젝트를 바꾸지 않는다
         target.resolve("shop-api/memo.txt").writeText("고침")
