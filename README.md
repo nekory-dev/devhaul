@@ -156,6 +156,8 @@ On Windows, use `.\gradlew` instead of `./gradlew`. The archive is written to `c
 | Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
 | macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
 
+Tested on Windows 11, on Ubuntu in a container, and on macOS 15 (Apple silicon) on GitHub Actions. Nobody has used it on a real Mac or on a real Ubuntu computer yet, so [tell us](https://github.com/nekory-dev/devhaul/issues/new/choose) how it goes. Intel Macs are not supported.
+
 ## Usage
 
 ```bash

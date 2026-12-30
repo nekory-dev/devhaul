@@ -140,6 +140,8 @@ JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에�
 | Ubuntu (컨테이너) | 통과 (2026-12-29) |
 | macOS 15, Apple 실리콘 (GitHub Actions) | 통과 (2026-12-30) |
 
+실제 Mac 과 실제 Ubuntu 컴퓨터에서는 아직 써 보지 않았다. Intel Mac 은 지원하지 않는다.
+
 ## 라이선스
 
 Copyright 2026 nekory-dev. [Apache License 2.0](LICENSE) 을 따른다.
