@@ -99,6 +99,8 @@ fun AbstractArchiveTask.packageApp(os: String) {
     from(appImage)
     from(rootProject.files("LICENSE", "THIRD-PARTY.md")) { into("devhaul") }
     useFileSystemPermissions()
+    // Gradle 의 기본값은 모든 파일의 날짜를 1980-02-01 로 적는다
+    isPreserveFileTimestamps = true
     destinationDirectory = layout.buildDirectory.dir("package")
     archiveFileName = packageName(os, archiveExtension.get())
 }
