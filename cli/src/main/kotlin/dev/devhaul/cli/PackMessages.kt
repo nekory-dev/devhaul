@@ -77,7 +77,7 @@ object EnglishPack : PackMessages {
     override val secretHint = "To pack them, add --with-secrets or --secret <file or project>."
     override fun more(count: Int) = "and $count more"
 
-    override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>."
+    override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
     override fun confirmSecrets(count: Int) = "Pack ${if (count == 1) "this secret file" else "these $count secret files"}? [y/N] "
     override val confirmNeeded = "--with-secrets needs your confirmation. Run it in a terminal, or add --yes."
@@ -133,7 +133,7 @@ object KoreanPack : PackMessages {
     override val secretHint = "묶으려면 --with-secrets 나 --secret <파일 또는 프로젝트> 를 붙인다."
     override fun more(count: Int) = "그 밖에 ${count}개"
 
-    override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다."
+    override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."
     override fun confirmSecrets(count: Int) = "이 비밀 파일 ${count}개를 묶을까? [y/N] "
     override val confirmNeeded = "--with-secrets 는 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."

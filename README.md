@@ -10,7 +10,7 @@
 
 Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
 
-> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) finding and installing missing tools (`tools`), and checking that projects run (`verify`) work today. Moving databases does not yet. **Run `verify` on the new computer before you erase the old one.**
+> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`), sending to a computer on the same network (`send`, `receive`), finding and installing missing tools (`tools`), and checking that projects run (`verify`) work today. Moving databases does not yet. **Run `verify` on the new computer before you erase the old one.**
 
 ## Example
 
@@ -50,9 +50,10 @@ Anything devhaul could not check is reported as `FAILED` instead of being skippe
 
 ## Is it safe to run?
 
-- **Read-only.** It does not change or delete your files, and it does not start or change containers. `pack` and `unpack` only write into the folder you choose with `--to`.
-- **No network.** Nothing is sent anywhere. Remotes are compared as of your last fetch or push.
-- **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack`. Environment variables of containers, which often hold passwords, are not read.
+- **`check` is read-only.** It does not change or delete your files, and it does not start or change containers.
+- **Your projects are never changed or deleted.** `pack`, `unpack` and `receive` write new files into the folder you choose. `send` and `receive` also keep a temporary encrypted copy while they run. `verify` builds in your project folders, as you would yourself.
+- **Nothing leaves your computer unless you ask.** There is no account, server or telemetry. Only `send` offers your projects, encrypted, to your network. `tools --install` and `verify` may download tools and libraries, and ask first. Remotes are compared as of your last fetch or push.
+- **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack` or `send`. Environment variables of containers, which often hold passwords, are not read.
 
 ## Packing
 
@@ -69,6 +70,23 @@ devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env fi
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
 - **No lock-in.** A bundle is a zip file encrypted with [age](https://age-encryption.org), so you can open it without devhaul: `age -d -o bundle.zip devhaul-*.haul`. Without the password nobody can open it.
 - For scripts, the password is read from the first line of standard input. Turning the password into a key briefly needs about 300 MB of memory, which makes guessing slow.
+
+## Moving the file
+
+A bundle is encrypted, so you can carry it any way you like: a USB drive, a synced cloud folder, or an app such as [LocalSend](https://localsend.org). Keep the password somewhere else. If both computers are on the same network, you do not need a file at all. Use `send` and `receive`.
+
+## Sending over the network
+
+```bash
+devhaul send ~/projects        # old computer: packs, then shows an address and a code
+devhaul receive 192.168.0.12   # new computer: asks for the code, checks everything, then restores
+```
+
+- **The code is the password.** It is six random words, new every time, and is never sent over the network. Anyone on the network can download the encrypted bundle while `send` is running, but cannot open it without the code. A changed or fake bundle is refused.
+- `send` takes the same `--secret` and `--with-secrets` options as `pack`. It stops when the new computer has restored the projects, or after an hour without a connection. If the connection breaks, run `receive` again with the same code.
+- **Same network only.** It does not work over the internet, and some office and public networks block connections between computers. An address of a VPN such as Tailscale works if the computers can reach each other. Windows may ask you to allow devhaul in the firewall.
+- Both computers need free space for a temporary encrypted copy. It is deleted at the end.
+- Sending between two real computers has not been tested yet.
 
 ## Restoring
 
@@ -103,7 +121,6 @@ Tools your projects need
 
 - The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same. On macOS, set `JAVA_HOME` to keep it: without it, macOS uses the newest JDK.
 - If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
-- Installing with `winget` has not been tested on a real computer yet.
 
 ## Checking that it works
 

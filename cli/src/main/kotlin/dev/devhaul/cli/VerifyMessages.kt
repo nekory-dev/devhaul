@@ -66,6 +66,8 @@ object EnglishVerify : VerifyMessages {
 
     override fun cause(cause: Cause) = when (cause.kind) {
         CauseKind.JDK -> "The JDK it needs may be missing. Run devhaul tools"
+        CauseKind.COMPILE -> "The code does not compile: ${cause.names.joinToString(transform = ::printable)}. " +
+            "The move did not change your code. Check whether it builds on the old computer"
         CauseKind.SETTING -> "Settings without a value: ${cause.names.joinToString(transform = ::printable)}. Check .env or environment variables"
         CauseKind.DATABASE -> "It could not use its database. Check that the database runs and has the data and account it needs"
         CauseKind.DOCKER -> "Docker is needed but not running"
@@ -114,6 +116,8 @@ object KoreanVerify : VerifyMessages {
 
     override fun cause(cause: Cause) = when (cause.kind) {
         CauseKind.JDK -> "필요한 JDK 가 없는 것으로 보인다. devhaul tools 로 확인한다"
+        CauseKind.COMPILE -> "컴파일되지 않는 코드가 있다: ${cause.names.joinToString(transform = ::printable)}. " +
+            "옮기면서 코드를 바꾸지는 않았다. 옛 컴퓨터에서도 빌드되는지 확인한다"
         CauseKind.SETTING -> "값이 없는 설정: ${cause.names.joinToString(transform = ::printable)}. .env 나 환경 변수를 확인한다"
         CauseKind.DATABASE -> "DB 를 쓰지 못했다. DB 가 켜져 있고 필요한 데이터와 계정이 있는지 확인한다"
         CauseKind.DOCKER -> "Docker 가 필요한데 켜져 있지 않다"

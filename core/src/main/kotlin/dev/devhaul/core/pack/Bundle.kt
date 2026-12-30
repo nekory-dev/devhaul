@@ -70,6 +70,13 @@ internal fun ByteArray.toHex(): String = HexFormat.of().formatHex(this)
 
 internal fun encode(manifest: Manifest) = Json.encodeToString(Manifest.serializer(), manifest).toByteArray()
 
+/** 파일의 해시를 모두 알아야 만들 수 있는 값. 묶음을 열었다는 증거로 쓴다 */
+internal fun receipt(manifest: Manifest): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    manifest.files.forEach { digest.update("${it.path}\n${it.size}\n${it.sha256}\n".toByteArray()) }
+    return digest.digest().toHex()
+}
+
 private val json = Json { ignoreUnknownKeys = true }
 
 @Serializable

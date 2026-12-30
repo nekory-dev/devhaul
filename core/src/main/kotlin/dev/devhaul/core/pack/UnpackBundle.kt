@@ -67,6 +67,9 @@ class BundleContents internal constructor(internal val bundle: Path, internal va
         BundledProject(name, files.size, files.sumOf { it.size })
     }
 
+    /** 이 묶음을 연 쪽만 만들 수 있는 값. 다 받았다고 알릴 때 쓴다 */
+    val receipt: String get() = receipt(manifest)
+
     /** 묶을 때 빠졌거나 살펴봐야 하는 것. 다시 만들 수 있어 뺀 것은 제외 */
     val notes: List<Pair<String, NoteKind>> = manifest.notes.mapNotNull { note ->
         NoteKind.entries.find { it.name.equals(note.kind, ignoreCase = true) }?.let { note.path to it }

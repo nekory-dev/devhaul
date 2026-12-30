@@ -23,6 +23,7 @@ The build fails when a library is missing from this table.
 | org.jetbrains.kotlin:kotlin-stdlib | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | Apache-2.0 |
 | org.jetbrains.kotlinx:kotlinx-serialization-json-jvm | Apache-2.0 |
+| BIP-0039 English word list | MIT |
 | Java runtime (Eclipse Temurin, OpenJDK) | GPL-2.0 with Classpath Exception |
 
 The text of the Apache License 2.0 is in `LICENSE`. JNA is used under the Apache License 2.0.
@@ -119,3 +120,26 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+## BIP-0039 English word list
+
+The code words of `devhaul send` are the English word list of [BIP-0039](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) by Marek Palatinus, Pavol Rusnak, Aaron Voisine and Sean Bowe, which "falls under the MIT License".
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+``Software''), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED ``AS IS'', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

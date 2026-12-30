@@ -1,9 +1,9 @@
 package dev.devhaul.core.verify
 
 /** 실패한 까닭으로 보이는 것. */
-enum class CauseKind { JDK, SETTING, DATABASE, DOCKER, PORT, NETWORK, ENV_FILE }
+enum class CauseKind { JDK, COMPILE, SETTING, DATABASE, DOCKER, PORT, NETWORK, ENV_FILE }
 
-/** @property names 없는 설정의 이름 등. 값은 담지 않는다 */
+/** @property names 없는 설정의 이름, 컴파일되지 않는 파일과 줄 등. 값은 담지 않는다 */
 data class Cause(val kind: CauseKind, val names: List<String> = emptyList())
 
 /**
@@ -14,12 +14,19 @@ data class Cause(val kind: CauseKind, val names: List<String> = emptyList())
 internal fun findCauses(output: String): List<Cause> {
     val settings = PLACEHOLDER.findAll(output).map { it.groupValues[1] }.distinct().toList()
     val kinds = PATTERNS.filter { (_, pattern) -> pattern.containsMatchIn(output) }.map { it.first }
-    return listOfNotNull(settings.takeIf { it.isNotEmpty() }?.let { Cause(CauseKind.SETTING, it) }) +
+    val broken = COMPILE_ERROR.findAll(output).map { "${it.groupValues[1]}:${it.groupValues[2]}" }.distinct().take(3).toList()
+    return listOf(Cause(CauseKind.COMPILE, broken), Cause(CauseKind.SETTING, settings)).filter { it.names.isNotEmpty() } +
         // JDK 가 없어도 Gradle 은 라이브러리를 찾지 못했다고 함께 적는다
         kinds.filterNot { it == CauseKind.NETWORK && CauseKind.JDK in kinds }.map(::Cause)
 }
 
 private val PLACEHOLDER = Regex("""Could not resolve placeholder '([\w.\-\[\]]+)""")
+
+/** Kotlin 의 `e: file:///…/A.kt:3:5`, javac 의 `…/A.java:3: error:`, Maven 의 `[ERROR] …/A.java:[3,5]`. 경고는 제외 */
+private val COMPILE_ERROR = Regex(
+    """^(?=e: |\[ERROR] |.*\.java:\d+: (?!warning|경고)).*?([^/\\\s]+\.(?:kts?|java)):\[?(\d+)""",
+    RegexOption.MULTILINE,
+)
 
 private val PATTERNS = listOf(
     CauseKind.JDK to Regex(
