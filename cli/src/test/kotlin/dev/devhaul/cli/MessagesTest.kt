@@ -8,6 +8,7 @@ import dev.devhaul.core.check.Severity
 import dev.devhaul.core.git.UncommittedChanges
 import dev.devhaul.core.git.UnpushedCommits
 import dev.devhaul.core.pack.NoteKind
+import dev.devhaul.core.pack.RestoreProblemKind
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -51,16 +52,23 @@ class MessagesTest {
             NoteKind.entries.map(::note)
     }
 
+    private fun everything(messages: UnpackMessages) = with(messages) {
+        listOf(help, bundleHelp, toHelp, yesHelp, password, verifying, wrongPassword, damaged, newer, contents(1, 2, "1 B"), preview) +
+            listOf(plan(1, 2, "1 B", "a"), nothingToRestore, confirm, confirmNeeded, cancelled, restoring, adjusting, done(1, 2, "a")) +
+            listOf(lineEndings(1), missingSecrets, next, notEnoughSpace("1 B", "0 B"), failed("a")) +
+            NoteKind.entries.map(::note) + RestoreProblemKind.entries.map(::problem)
+    }
+
     @Test
     fun `영어 문장에 한글이 섞이지 않는다`() {
-        (everything(English) + everything(EnglishPack)).forEach { assertFalse(hangul in it, it) }
-        listOf(Devhaul(English).test("--help"), Check(English).test("--help"), Pack(English).test("--help")).forEach { assertFalse(hangul in it.output, it.output) }
+        (everything(English) + everything(EnglishPack) + everything(EnglishUnpack)).forEach { assertFalse(hangul in it, it) }
+        listOf(Devhaul(English).test("--help"), Check(English).test("--help"), Pack(English).test("--help"), Unpack(English).test("--help")).forEach { assertFalse(hangul in it.output, it.output) }
     }
 
     @Test
     fun `한국어 문장에는 모두 한글이 있다`() {
         // stash 는 Git 용어를 그대로 쓰고 개수에만 한글이 붙는다
-        (everything(Korean) + everything(KoreanPack)).forEach { assertTrue(hangul in it, it) }
+        (everything(Korean) + everything(KoreanPack) + everything(KoreanUnpack)).forEach { assertTrue(hangul in it, it) }
         assertContains(Check(Korean).test("--help").output, "반납하면")
     }
 

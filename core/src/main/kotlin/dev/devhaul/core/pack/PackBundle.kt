@@ -107,10 +107,10 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
     }
 
     private fun writeFiles(zip: ZipOutputStream): List<FileEntry> {
-        val byProject = (plan.files.map { it.path } + secrets.sorted()).groupBy { file -> plan.projects.first { file.startsWith(it) } }
+        val byProject = (plan.files + secrets.sorted().map { PackFile(it, 0) }).groupBy { file -> plan.projects.first { file.path.startsWith(it) } }
         return plan.projects.flatMap { project ->
             onProject(project)
-            byProject[project].orEmpty().mapNotNull { writeFile(zip, it) }
+            byProject[project].orEmpty().mapNotNull { writeFile(zip, it.path, it.executable) }
         }
     }
 
@@ -119,7 +119,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
      * - 열 수 없거나 다른 프로그램이 잠근 파일은 건너뛰고 기록
      * - 읽는 동안 사라지거나 바뀌면 [SourceChangedException]
      */
-    private fun writeFile(zip: ZipOutputStream, file: Path): FileEntry? {
+    private fun writeFile(zip: ZipOutputStream, file: Path, gitExecutable: Boolean?): FileEntry? {
         val before = attributes(file)
         val input = try {
             file.inputStream()
@@ -149,7 +149,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
             zip.closeEntry()
             val after = attributes(file)
             if (size != after.size() || before.lastModifiedTime() != after.lastModifiedTime()) throw SourceChangedException(file)
-            return FileEntry(name(file), size, digest.digest().toHex(), before.lastModifiedTime().toMillis(), isExecutable(file))
+            return FileEntry(name(file), size, digest.digest().toHex(), before.lastModifiedTime().toMillis(), isExecutable(file) ?: gitExecutable)
         }
     }
 
@@ -172,6 +172,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
     private fun manifest(files: List<FileEntry>) = Manifest(
         formatVersion = FORMAT_VERSION,
         os = OperatingSystem.detect()?.name?.lowercase(),
+        projects = plan.projects.map(::name),
         files = files,
         emptyFolders = plan.emptyFolders.map(::name),
         links = plan.links.map { LinkEntry(name(it), it.readSymbolicLink().pathString) },

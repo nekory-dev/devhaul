@@ -15,6 +15,11 @@ internal fun findUntrackedFiles(repository: Path, excludedFolders: Set<String>):
         .map(repository::resolve)
 }
 
-/** [2] Git 이 관리하는 파일. 커밋하지 않았어도 추가했으면 포함 */
-internal fun findTrackedFiles(repository: Path): Set<Path> =
-    GitCommand(repository).records("ls-files", "-z").mapTo(HashSet(), repository::resolve)
+/**
+ * [2] Git 이 관리하는 파일과 실행 권한
+ * - 커밋하지 않았어도 추가했으면 포함
+ * - Windows 의 파일에는 실행 권한이 없어 Git 에 적힌 값을 쓴다
+ */
+internal fun findTrackedFiles(repository: Path): Map<Path, Boolean> =
+    GitCommand(repository).records("ls-files", "--stage", "-z")
+        .associate { repository.resolve(it.substringAfter('\t')) to it.startsWith("100755") }

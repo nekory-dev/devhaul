@@ -10,7 +10,7 @@
 
 Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
 
-> **Early development.** The diagnosis (`devhaul check`) and packing (`devhaul pack`) work today. Restoring on the new computer is not built yet, so **do not erase the old computer** based on a bundle alone.
+> **Early development.** Diagnosis (`check`), packing (`pack`) and restoring (`unpack`) work today. Databases are not moved yet. **Build your projects on the new computer before you erase the old one.**
 
 ## Example
 
@@ -50,7 +50,7 @@ Anything devhaul could not check is reported as `FAILED` instead of being skippe
 
 ## Is it safe to run?
 
-- **Read-only.** It does not change or delete your files, and it does not start or change containers. `pack` only writes the bundle, into the folder you choose with `--to`.
+- **Read-only.** It does not change or delete your files, and it does not start or change containers. `pack` and `unpack` only write into the folder you choose with `--to`.
 - **No network.** Nothing is sent anywhere. Remotes are compared as of your last fetch or push.
 - **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack`. Environment variables of containers, which often hold passwords, are not read.
 
@@ -69,6 +69,19 @@ devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env fi
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
 - **No lock-in.** A bundle is a zip file encrypted with [age](https://age-encryption.org), so you can open it without devhaul: `age -d -o bundle.zip devhaul-*.haul`. Without the password nobody can open it.
 - For scripts, the password is read from the first line of standard input. Turning the password into a key briefly needs about 300 MB of memory, which makes guessing slow.
+
+## Restoring
+
+```bash
+devhaul unpack devhaul-2026-01-02-0304.haul                   # check the bundle and show what is inside
+devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # show the plan, ask, then restore
+```
+
+- **All or nothing.** The whole bundle is checked first. If any part is damaged or the password is wrong, nothing is written.
+- **Never overwrites.** A project that already exists in the target folder is skipped as a whole.
+- **Windows and Linux are different.** When a bundle moves between them, devhaul adjusts Git settings that depend on the system. On Linux it also restores executable permissions, and changes Windows line endings back to the committed ones in files you did not edit, so that `git status` shows only your own changes. This needs Git.
+- **Reported, not hidden:** names that Windows does not allow, names that differ only in case, links that cannot be created, and the secret files that were left out when packing.
+- It asks before writing. In scripts, add `--yes`.
 
 ## Install
 
@@ -114,7 +127,7 @@ Please [open an issue](https://github.com/nekory-dev/devhaul/issues) with your o
 
 | Path | Contents |
 |---|---|
-| `core/` | Finds the problems and writes bundles. Knows nothing about the command line or languages |
+| `core/` | Finds the problems, writes and restores bundles. Knows nothing about the command line or languages |
 | `cli/` | Command line, messages in each language, JSON |
 | `docs/PROJECT_PLAN.md` | Project plan (in Korean) |
 
