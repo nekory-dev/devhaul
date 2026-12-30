@@ -70,7 +70,10 @@ fun findInstalledTools(
     val nodes = buildList {
         addAll(children(home.resolve(".nvm/versions/node")))
         variable("NVM_HOME")?.let(::folder)?.let { addAll(children(it)) }
-    }.filter { it.resolve("node.exe").exists() || it.resolve("bin/node").exists() }.mapNotNull { major(it.name) }
+        // 방금 설치해 이 터미널의 PATH 에 아직 없는 것도 찾는다
+        if (windows) variable("ProgramFiles")?.let(::folder)?.let { add(it.resolve("nodejs")) }
+    }.filter { it.resolve("node.exe").exists() || it.resolve("bin/node").exists() }
+        .mapNotNull { if (it.name == "nodejs") nodeVersion(it.resolve("node.exe")) else major(it.name) }
     val current = path.map { it.resolve(executable("node", windows)) }.firstOrNull { it.exists() }?.let(::nodeVersion)
     return InstalledTools(jdks.distinct().mapNotNull { jdkVersion(it, windows) }.toSet(), (nodes + listOfNotNull(current)).toSet())
 }

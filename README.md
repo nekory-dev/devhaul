@@ -10,7 +10,7 @@
 
 Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
 
-> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) and finding missing tools (`tools`) work today. Installing those tools and moving databases do not yet. **Build your projects on the new computer before you erase the old one.**
+> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) and finding and installing missing tools (`tools`) work today. Moving databases does not yet. **Build your projects on the new computer before you erase the old one.**
 
 ## Example
 
@@ -97,7 +97,13 @@ Tools your projects need
 
 - It reads `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version` and `.tool-versions` without running them. A version set through a variable is shown as "not stated".
 - `GRADLE GETS IT` means that the project lets Gradle download its JDK.
-- It does not install anything yet.
+- It installs nothing unless you add `--install`.
+
+`devhaul tools --install ~/projects` installs the missing versions with `winget` on Windows, or `apt` on Ubuntu and Debian. It shows the exact commands and asks first. `unpack` offers the same after restoring.
+
+- The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same.
+- If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
+- Installing with `winget` has not been tested on a real computer yet.
 
 ## Install
 

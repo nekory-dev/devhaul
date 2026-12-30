@@ -20,9 +20,8 @@ import dev.devhaul.core.pack.WrongPasswordException
 import dev.devhaul.core.pack.openBundle
 import dev.devhaul.core.pack.planRestore
 import dev.devhaul.core.pack.restore
-import dev.devhaul.core.tools.InstalledTools
+import dev.devhaul.core.tools.ToolState
 import dev.devhaul.core.tools.checkTools
-import dev.devhaul.core.tools.findInstalledTools
 import kotlin.io.path.pathString
 
 /**
@@ -33,7 +32,7 @@ import kotlin.io.path.pathString
 class Unpack(
     messages: Messages,
     private val input: UserInput = ConsoleInput,
-    private val inspectTools: () -> InstalledTools = ::findInstalledTools,
+    private val system: ToolSystem = ToolSystem(),
 ) : CliktCommand(name = "unpack") {
     private val text = messages.unpack
     private val toolText = messages.tools
@@ -74,9 +73,19 @@ class Unpack(
         if (result.problems.isNotEmpty()) echo(buildString { appendProblems(result.problems) })
         val secrets = contents.notes.filter { it.second == NoteKind.SECRET }.map { it.first }
         if (secrets.isNotEmpty()) echo(buildString { appendGroup(text.missingSecrets, secrets) })
-        echo(renderTools(toolText, plan.target, checkTools(plan.projects.map { plan.target.resolve(it.name) }, inspectTools())))
+        prepareTools(plan)
         echo(text.next)
         if (plan.problems.isNotEmpty() || result.problems.isNotEmpty()) throw ProgramResult(1)
+    }
+
+    /** 복원한 프로젝트에 필요한 도구를 보여 주고, 물어볼 수 있으면 없는 것을 설치한다. 설치하지 않아도 복원은 성공이다 */
+    private fun prepareTools(plan: RestorePlan) {
+        val projects = plan.projects.map { plan.target.resolve(it.name) }
+        val checks = checkTools(projects, system.inspect())
+        echo(renderTools(toolText, plan.target, checks))
+        if (checks.none { it.state == ToolState.MISSING }) return
+        // --yes 는 복원만 허락한 것이다. 설치는 따로 묻는다
+        if (input.interactive) ToolInstaller(toolText, system, input) { echo(it) }.install(plan.target, projects, yes = false) else echo(toolText.installHint)
     }
 
     private fun open(password: String): BundleContents {

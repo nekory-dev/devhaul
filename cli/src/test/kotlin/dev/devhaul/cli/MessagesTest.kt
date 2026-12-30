@@ -9,6 +9,7 @@ import dev.devhaul.core.git.UncommittedChanges
 import dev.devhaul.core.git.UnpushedCommits
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.RestoreProblemKind
+import dev.devhaul.core.tools.InstallProblemKind
 import dev.devhaul.core.tools.Tool
 import dev.devhaul.core.tools.ToolState
 import dev.devhaul.core.tools.VersionNeed
@@ -64,7 +65,9 @@ class MessagesTest {
 
     private fun everything(messages: ToolMessages) = with(messages) {
         val versions = listOf(VersionNeed.Unknown, VersionNeed.AtLeast(17))
-        listOf(help, folderHelp, title, noProjects, noRequirements, limits) + ToolState.entries.map(::label) + versions.map { describe(Tool.JDK, it) }
+        listOf(help, folderHelp, title, noProjects, noRequirements, limits) + ToolState.entries.map(::label) + versions.map { describe(Tool.JDK, it) } +
+            listOf(installHelp, yesHelp, installHint, noPackageManager, toInstall("a"), confirm, confirmNeeded, cancelled, failed("a", 1), newTerminal) +
+            InstallProblemKind.entries.map(::problem)
     }
 
     @Test
