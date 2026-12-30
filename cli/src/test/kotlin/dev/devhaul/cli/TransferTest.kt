@@ -55,7 +55,7 @@ class TransferTest {
         }
         val output get() = screen.output()
         val address: String by lazy { find("devhaul receive (\\S+)") }
-        val code: String by lazy { find("코드: (\\S+)") }
+        val code: String by lazy { find("(\\w+(?:-\\w+){5})") }
 
         private fun find(pattern: String): String {
             repeat(600) {
@@ -123,7 +123,7 @@ class TransferTest {
         val code = List(6) { "ability" }.joinToString(" ")
         val refused = receive("127.0.0.1:1", input = Answers(code))
         assertEquals(1, refused.statusCode)
-        assertContains(refused.output, "접속하지 못했다")
+        assertContains(refused.output, "켜져 있는 devhaul send 가 없다")
         assertContains(receive("http://a", input = Answers()).output, "주소를 읽을 수 없다")
         val offline = Send(Korean, Answers()) { emptyList() }.test(listOf(temp.resolve("old").pathString))
         assertContains(offline.output, "네트워크에 연결되어 있지 않다")

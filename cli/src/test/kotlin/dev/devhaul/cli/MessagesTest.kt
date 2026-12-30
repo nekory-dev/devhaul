@@ -80,7 +80,7 @@ class MessagesTest {
     }
 
     private fun everything(messages: TransferMessages) = with(messages) {
-        listOf(sendHelp, receiveHelp, addressHelp, noSpace("1 B"), noNetwork, cannotListen("a"), ready("1 B"), code, otherAddresses("a"), firewall, waiting(1)) +
+        listOf(sendHelp, receiveHelp, addressHelp, noSpace("1 B"), noNetwork, cannotListen("a"), ready("1 B"), runThis, typeCode, refused("a"), otherAddresses("a"), firewall, waiting(1)) +
             listOf(connected("a"), interrupted("a"), timedOut, sent, badAddress, optionsNeeded, askCode, badCode(emptyList()), badCode(listOf("a")), notSender) +
             listOf(cannotConnect("a"), receiving("1 B"), receiveFailed, wrongCode, askFolder("a"), badFolder, cannotTell)
     }

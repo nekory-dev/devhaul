@@ -120,7 +120,6 @@ Tools your projects need
 
 - The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same. On macOS, set `JAVA_HOME` to keep it: without it, macOS uses the newest JDK.
 - If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
-- Installing with `winget` has not been tested on a real computer yet.
 
 ## Checking that it works
 

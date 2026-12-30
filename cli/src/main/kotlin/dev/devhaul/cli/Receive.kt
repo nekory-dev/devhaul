@@ -18,6 +18,7 @@ import dev.devhaul.core.transfer.connectToSender
 import dev.devhaul.core.transfer.parseAddress
 import dev.devhaul.core.transfer.parseTransferCode
 import java.io.IOException
+import java.net.ConnectException
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.pathString
@@ -75,6 +76,8 @@ class Receive(
         connectToSender(host, port)
     } catch (e: NotSenderException) {
         stop(text.notSender)
+    } catch (e: ConnectException) {
+        stop(text.refused("$host:$port"))
     } catch (e: IOException) {
         stop(text.cannotConnect("$host:$port"))
     }

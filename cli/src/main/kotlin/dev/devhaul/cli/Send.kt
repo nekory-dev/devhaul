@@ -45,7 +45,7 @@ class Send(
             sender.use {
                 val suffix = if (sender.port == DEFAULT_PORT) "" else ":${sender.port}"
                 echo(transfer.ready(formatSize(result.bundleSize)))
-                echo("\n    devhaul receive ${hosts.first()}$suffix\n    ${transfer.code}: $code\n")
+                echo("\n  1. ${transfer.runThis}\n       devhaul receive ${hosts.first()}$suffix\n  2. ${transfer.typeCode}\n       $code\n")
                 if (hosts.size > 1) echo(transfer.otherAddresses(hosts.drop(1).joinToString { host -> host + suffix }))
                 if (OperatingSystem.detect() == OperatingSystem.WINDOWS) echo(transfer.firewall)
                 echo(transfer.waiting(idle.toMinutes()))

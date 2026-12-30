@@ -99,7 +99,6 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 
 - 이미 있는 JDK 와 Node.js 를 지우거나 새 버전으로 바꾸지 않고, 기본 `java` 도 그대로 둔다. macOS 는 `JAVA_HOME` 이 없으면 가장 높은 버전을 쓰므로, 유지하려면 `JAVA_HOME` 을 정해 둔다.
 - 다른 버전의 Node.js 가 이미 있으면 더 설치하지 않는다. nvm 이나 fnm 같은 버전 관리 도구를 쓴다.
-- `winget` 설치는 아직 실제 컴퓨터에서 확인하지 않았다.
 
 ### 돌아가는지 확인
 

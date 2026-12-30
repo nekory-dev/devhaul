@@ -47,7 +47,7 @@ jobs:
           # 같은 컴퓨터 안에서 보내고 받는다
           DEVHAUL_LANG=en "$app" send "$RUNNER_TEMP/projects" > "$RUNNER_TEMP/send.txt" &
           for i in $(seq 60); do grep -q 'Waiting' "$RUNNER_TEMP/send.txt" && break; sleep 1; done
-          sed -n 's/^ *Code: //p' "$RUNNER_TEMP/send.txt" | "$app" receive 127.0.0.1 --to "$RUNNER_TEMP/received" --yes
+          grep -oE '[a-z]+(-[a-z]+){5}' "$RUNNER_TEMP/send.txt" | "$app" receive 127.0.0.1 --to "$RUNNER_TEMP/received" --yes
           wait $!
           cmp "$RUNNER_TEMP/projects/demo/package.json" "$RUNNER_TEMP/received/demo/package.json"
       # Windows 에서는 Gradle 이 떠 있으면 잠긴 파일 때문에 의존성 캐시를 저장하지 못한다
