@@ -1,154 +1,93 @@
 <p align="center">
-  <img src="assets/logo.svg" width="180" alt="devhaul logo: a turtle with a terminal prompt on its shell">
+  <img src="assets/logo.svg" width="160" alt="devhaul logo: a turtle with a terminal prompt on its shell">
 </p>
 
 <h1 align="center">devhaul</h1>
 
-<p align="center"><b>Move your dev environment to any machine.</b></p>
+<p align="center">
+  <b>Move your dev environment to any machine.</b><br>
+  Find what <code>git clone</code> will not bring back, carry it over encrypted, and prove that it runs.
+</p>
 
-<p align="center">English | <a href="README.ko.md">한국어</a></p>
+<p align="center">
+  <a href="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml"><img src="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-129D92" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-129D92" alt="Platforms: Windows, Linux, macOS">
+  <img src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.5">
+  <img src="https://img.shields.io/badge/status-early%20development-orange" alt="Status: early development">
+</p>
 
-Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#install">Install</a> ·
+  <a href="docs/GUIDE.md">User guide</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="README.ko.md">한국어</a>
+</p>
 
-> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`), sending to a computer on the same network (`send`, `receive`), finding and installing missing tools (`tools`), and checking that projects run (`verify`) work today. Moving databases does not yet. **Run `verify` on the new computer before you erase the old one.**
+<p align="center">
+  <img src="assets/check.svg" width="880" alt="Output of devhaul check: nine things that exist only on this computer, such as uncommitted changes, a stash, unpushed commits and projects that are not in Git">
+</p>
 
-## Example
+## Why devhaul
 
-```text
-> devhaul check projects
-You would lose 9 things if you gave up this computer now (checked 3 repositories)
+You are about to return, wipe or replace a computer. The code is on GitHub, so you are safe. Except for the branch you never pushed, the stash from March, the project that was never in Git, the `.env` that Git ignores on purpose, and the database that lives in a Docker volume.
 
-[DANGER]  blog           uncommitted changes (1 modified, 1 untracked)
-[DANGER]  blog           1 stash
-[DANGER]  shop-api       2 unpushed commits (feature/payment)
-[DANGER]  study-board    no remote repository (1 commit)
-[DANGER]  project is not in a Git repository (3 places)
-    bootcamp-week1, bootcamp-week2, old-homework
-[CAUTION] shop-api       ignored by Git: notes/. Keep what you cannot recreate
-[CAUTION] shop-api\.env  settings file not in Git
-```
+Backup tools copy what you tell them to. devhaul tells you **what you would forget**, moves it, and then builds your projects on the new computer to show that the move is finished.
 
-The real output ends with a few lines about what was not checked.
+> [!IMPORTANT]
+> devhaul is in early development. Run `devhaul verify` on the new computer before you erase the old one.
 
-## What it finds
+## Features
 
-| | DANGER: exists only on this computer | CAUTION: check it yourself |
-|---|---|---|
-| **Git** | No remote, unpushed commits on any branch, uncommitted changes, stashes | The only remote is a folder, not a network address |
-| **Projects** | Folders with a build file, a Compose file or a `.env` that are not in a Git repository | |
-| **Files not in Git** | Keystores (`.jks`, `.p12`, ...) | `.env`, `application-*.yml`, private keys, and other ignored files that you may not be able to recreate |
-| **Docker** | | Databases (MySQL, PostgreSQL, MongoDB, Redis, ...), including stopped ones, and other volumes |
+| Step | What it does |
+|---|---|
+| **Diagnose**<br>`check` | Unpushed commits, uncommitted changes, stashes, repositories without a remote, projects without Git, secret files, ignored files you cannot recreate, databases and volumes in Docker |
+| **Pack**<br>`pack` `unpack` | One encrypted file for a USB drive or a cloud folder. Every file is checked by SHA-256. Secret files are left out unless you pick them |
+| **Send**<br>`send` `receive` | Straight to a computer on the same network with a one-time code. No account, no server |
+| **Set up**<br>`tools` | Reads which JDK and Node.js your projects need and installs what is missing through `winget`, Homebrew or `apt`, after asking |
+| **Prove**<br>`verify` | Builds, tests and starts your projects on the new computer, and says what is missing when something fails |
 
-Anything devhaul could not check is reported as `FAILED` instead of being skipped silently.
+It adjusts Git settings, line endings, executable permissions and file names when you move between Windows, Linux and macOS. The output is in English or Korean, and `check` can also write JSON for other programs.
 
-### What it does not find yet
+## Quick start
 
-- Secret files outside your projects, such as SSH keys
-- Databases installed without Docker
-- Folders without a build file, a Compose file or a `.env`
-- Bare repositories
-
-## Is it safe to run?
-
-- **`check` is read-only.** It does not change or delete your files, and it does not start or change containers.
-- **Your projects are never changed or deleted.** `pack`, `unpack` and `receive` write new files into the folder you choose. `send` and `receive` also keep a temporary encrypted copy while they run. `verify` builds in your project folders, as you would yourself.
-- **Nothing leaves your computer unless you ask.** There is no account, server or telemetry. Only `send` offers your projects, encrypted, to your network. `tools --install` and `verify` may download tools and libraries, and ask first. Remotes are compared as of your last fetch or push.
-- **Secrets stay secret.** Secret files are found by name only. They are opened only when you pick them for `pack` or `send`. Environment variables of containers, which often hold passwords, are not read.
-
-## Packing
-
-`devhaul pack` puts your repositories (including `.git`, uncommitted changes and ignored notes) and projects without Git into one encrypted file.
+**On the old computer**, see what you would lose, then send it:
 
 ```bash
-devhaul pack ~/projects                                  # preview, writes nothing
-devhaul pack ~/projects --to /media/usb                  # asks for a password, then packs
-devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env files of blog
+devhaul check ~/projects
+devhaul send ~/projects        # shows an address and a one-time code
 ```
 
-- **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you; keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
-- **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
-- **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
-- **No lock-in.** A bundle is a zip file encrypted with [age](https://age-encryption.org), so you can open it without devhaul: `age -d -o bundle.zip devhaul-*.haul`. Without the password nobody can open it.
-- For scripts, the password is read from the first line of standard input. Turning the password into a key briefly needs about 300 MB of memory, which makes guessing slow.
-
-## Moving the file
-
-A bundle is encrypted, so you can carry it any way you like: a USB drive, a synced cloud folder, or an app such as [LocalSend](https://localsend.org). Keep the password somewhere else. If both computers are on the same network, you do not need a file at all. Use `send` and `receive`.
-
-## Sending over the network
+**On the new computer**, receive it, then check that it works:
 
 ```bash
-devhaul send ~/projects        # old computer: packs, then shows an address and a code
-devhaul receive 192.168.0.12   # new computer: asks for the code, checks everything, then restores
+devhaul receive 192.168.0.12   # asks for the code and for a folder, and offers to install missing tools
+devhaul verify ~/projects
 ```
 
-- **The code is the password.** It is six random words, new every time, and is never sent over the network. Anyone on the network can download the encrypted bundle while `send` is running, but cannot open it without the code. A changed or fake bundle is refused.
-- `send` takes the same `--secret` and `--with-secrets` options as `pack`. It stops when the new computer has restored the projects, or after an hour without a connection. If the connection breaks, run `receive` again with the same code.
-- **Same network only.** It does not work over the internet, and some office and public networks block connections between computers. An address of a VPN such as Tailscale works if the computers can reach each other. Windows may ask you to allow devhaul in the firewall.
-- Both computers need free space for a temporary encrypted copy. It is deleted at the end.
-- Sending between two real computers has not been tested yet.
-
-## Restoring
+Not on the same network, or the old computer has to go first? Carry a file instead:
 
 ```bash
-devhaul unpack devhaul-2026-01-02-0304.haul                   # check the bundle and show what is inside
-devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # show the plan, ask, then restore
+devhaul pack ~/projects --to /media/usb                       # old computer
+devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 ```
 
-- **All or nothing.** The whole bundle is checked first. If any part is damaged or the password is wrong, nothing is written.
-- **Never overwrites.** A project that already exists in the target folder is skipped as a whole.
-- **Windows and Linux are different.** When a bundle moves between them, devhaul adjusts Git settings that depend on the system. On Linux it also restores executable permissions, and changes Windows line endings back to the committed ones in files you did not edit, so that `git status` shows only your own changes. This needs Git.
-- **Reported, not hidden:** names that Windows does not allow, names that differ only in case, links that cannot be created, and the secret files that were left out when packing.
-- It asks before writing. In scripts, add `--yes`.
-
-## Tools your projects need
-
-`devhaul tools ~/projects` shows which JDK and Node.js versions your projects ask for and whether this computer has them. `unpack` shows the same after restoring.
-
-```text
-Tools your projects need
-[MISSING] JDK 21
-    blog, shop-api
-[OK] Node.js >=20
-    shop-web
-```
-
-- It reads `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version` and `.tool-versions` without running them. A version set through a variable is shown as "not stated".
-- `GRADLE GETS IT` means that the project lets Gradle download its JDK.
-- It installs nothing unless you add `--install`.
-
-`devhaul tools --install ~/projects` installs the missing versions with `winget` on Windows, Homebrew on macOS, or `apt` on Ubuntu and Debian. It shows the exact commands and asks first. `unpack` offers the same after restoring.
-
-- The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same. On macOS, set `JAVA_HOME` to keep it: without it, macOS uses the newest JDK.
-- If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
-
-## Checking that it works
-
-`devhaul verify ~/projects` builds and tests each project, and starts Spring Boot apps to see whether they come up.
-
-```text
-shop-api
-  [OK] build
-  [FAILED] tests
-      - It could not use its database. Check that the database runs and has the data and account it needs
-```
-
-- It runs code from your projects, so it shows the commands and asks first.
-- Starting apps is a separate question. **An app connects to the databases in its settings and may change them**, for example by running migrations. Apps start on a random port that only this computer can reach, and are stopped again.
-- The causes are guesses from the output. The output itself is not shown, because it may contain secrets. You get the command to run it yourself.
-- Only projects with a Gradle or Maven wrapper are verified. Node.js projects are not yet.
+`.env` files and keys stay behind unless you add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
 ## Install
 
-There is no release to download yet, so you need to build it. Building needs JDK 25. The result bundles its own Java, so running it needs only Git.
+There is no release to download yet, so you need to build it. Building needs JDK 25. The result brings its own Java, so running it needs only Git.
 
 ```bash
 git clone https://github.com/nekory-dev/devhaul.git
 cd devhaul
-./gradlew :cli:packageApp
+./gradlew :cli:packageApp      # on Windows: .\gradlew :cli:packageApp
 ```
 
-On Windows, use `.\gradlew` instead of `./gradlew`. The archive is written to `cli/build/package/`, for the operating system you build on.
+The archive is in `cli/build/package/`, for the operating system you build on.
 
 | System | Run it | Notes |
 |---|---|---|
@@ -156,40 +95,120 @@ On Windows, use `.\gradlew` instead of `./gradlew`. The archive is written to `c
 | Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
 | macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
 
-## Usage
+To type just `devhaul`, add the folder of the program to your `PATH`.
 
-```bash
-devhaul check ~/projects            # check every repository and project below a folder (default: current folder)
-devhaul check --redact ~/projects   # hide names, so that you can share the result
-devhaul check --json ~/projects     # for other programs
-```
+<details>
+<summary>What has been tested</summary>
 
-- **Language:** English, or Korean on a Korean system. Set `DEVHAUL_LANG` to `en` or `ko` to choose.
-- **Exit code:** `0` when the check finished, even if it found something. `1` when something could not be checked, or when there was no repository or project.
-- **`--redact`** replaces folder, branch, container and volume names with numbers. Counts, kinds of problems and common file names such as `.env` stay, so look over the result before you post it.
-- **`--json`** is the same in every language. `formatVersion` goes up when a field is removed or changes its meaning.
-
-## Found a bug?
-
-Please [open an issue](https://github.com/nekory-dev/devhaul/issues/new/choose). The forms ask for what is needed, such as the output of `devhaul check --redact`. Report security problems [privately](SECURITY.md). It is just as useful to hear about something devhaul missed, or something it did not need to tell you.
-
-## Development
-
-```bash
-./gradlew build                      # build and run all tests
-./gradlew :cli:run --args="--help"   # run from source
-```
-
-| Path | Contents |
+| System | How |
 |---|---|
-| `core/` | Finds the problems, writes and restores bundles. Knows nothing about the command line or languages |
-| `cli/` | Command line, messages in each language, JSON |
-| `docs/PROJECT_PLAN.md` | Project plan (in Korean) |
+| Windows | On a real Windows 11 computer, and on GitHub Actions on every change |
+| Ubuntu 24.04 | In containers and on GitHub Actions, on every change. Not yet on a real computer |
+| macOS 15, Apple silicon | On GitHub Actions, before releases. Not yet on a real Mac |
+| Intel Macs | Not supported |
 
-To add a language, implement `Messages` in `cli/` and register it in `messagesFor`. Code comments and test names are in Korean.
+Sending has been tested between Windows and a Linux container, not yet between two real computers. If you try it, please [tell us](https://github.com/nekory-dev/devhaul/issues/new/choose) how it goes.
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph old["Old computer"]
+        direction TB
+        check["<b>check</b><br>find what exists only here"] --> pack["<b>pack</b> or <b>send</b><br>encrypt, read back, compare"]
+    end
+    subgraph new["New computer"]
+        direction TB
+        unpack["<b>unpack</b> or <b>receive</b><br>verify everything, then restore"] --> tools["<b>tools</b><br>install what is missing"] --> verify["<b>verify</b><br>build, test, start"]
+    end
+    old -- "one encrypted bundle:<br>USB, cloud folder or network" --> new
+```
+
+A bundle is a zip file encrypted with [age](https://age-encryption.org), so you are not locked in: `age -d -o bundle.zip devhaul-*.haul` opens it without devhaul.
+
+### Safe by design
+
+| Principle | What it means |
+|---|---|
+| **Diagnosing only reads** | `check` does not change files or containers |
+| **Never overwrites** | A project that already exists on the new computer is skipped as a whole |
+| **All or nothing** | If one byte of a bundle is damaged or the password is wrong, nothing is written |
+| **Secrets are your choice** | They are found by name and opened only when you pick them. Their values are never shown |
+| **Nothing leaves unless you ask** | No account, server or telemetry. Only `send` offers your projects to your network, encrypted. The code never travels over it |
+| **Asks before it acts** | Installing tools, running your code and starting apps are separate questions |
+
+Found a hole? Please report it [privately](SECURITY.md).
+
+## Tech stack
+
+| Area | Choice | Why |
+|---|---|---|
+| Language | Kotlin 2.5 on JDK 25 | One code base for three operating systems. Warnings are errors |
+| Command line | [Clikt](https://github.com/ajalt/clikt) 5 | Options, help and errors in a small library |
+| Encryption | age format with [kage](https://github.com/android-password-store/kage) | An open format with independent implementations, not our own cryptography |
+| Data | kotlinx.serialization | Manifest in the bundle, JSON output |
+| Git | The installed `git` | Same settings and same answers as in your terminal |
+| Tests | JUnit 6, with real `git` repositories | On Windows and Ubuntu for every change |
+| Build | Gradle 9.8 | The configuration cache keeps repeated builds fast |
+| Distribution | `jpackage` | Brings its own trimmed Java, so users do not have to install Java |
+| Automation | GitHub Actions | Builds, tests and tries the packaged program, and drafts releases for three systems |
+
+### Architecture
+
+```mermaid
+flowchart TB
+    subgraph cli["cli"]
+        direction LR
+        commands["Commands"] --- messages["Messages<br>English, Korean"] --- json["JSON, redaction"]
+    end
+    subgraph core["core"]
+        direction LR
+        c1["check"] ~~~ c2["pack"] ~~~ c3["transfer"] ~~~ c4["tools"] ~~~ c5["verify"]
+    end
+    subgraph system["Installed on the computer"]
+        direction LR
+        s1["git"] ~~~ s2["docker"] ~~~ s3["winget, brew, apt"] ~~~ s4["gradlew, mvnw"]
+    end
+    cli --> core --> system
+```
+
+`core` returns findings as data and knows nothing about the command line or languages. `cli` turns them into sentences or JSON. That keeps the logic testable and leaves room for a desktop app later.
+
+```text
+devhaul/
+├── core/    diagnosis, bundles, transfer, tools, verification
+├── cli/     commands, messages in each language, JSON
+└── docs/    user guide, project plan (Korean), releasing (Korean)
+```
+
+## Roadmap
+
+- [x] Diagnose Git, projects, secret files and Docker
+- [x] Encrypted bundles between Windows, Linux and macOS
+- [x] Find and install missing JDK and Node.js versions
+- [x] Build, test and start projects on the new computer
+- [x] Send over the local network
+- [ ] First release with downloads for three systems
+- [ ] Install with one command (`winget`, Homebrew)
+- [ ] Move local databases, starting with MySQL in Docker
+- [ ] Desktop app that finds the other computer by itself
+
+What comes next depends on what people need. [Tell us](https://github.com/nekory-dev/devhaul/issues/new/choose) what devhaul missed on your computer.
+
+## When to use something else
+
+- **Dotfiles** on several computers: [chezmoi](https://github.com/twpayne/chezmoi)
+- **Regular backups** of everything: [restic](https://github.com/restic/restic) or [Kopia](https://github.com/kopia/kopia)
+- **Installed programs, editor and shell settings**: [Repot](https://github.com/junjuny0227/Repot)
+
+devhaul works next to them. It only handles your projects and what they need to run.
+
+## Contributing
+
+Bug reports, missed findings and pull requests are welcome, in English or Korean. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Copyright 2026 nekory-dev. Licensed under the [Apache License 2.0](LICENSE).
-
-The downloads also contain [software by others](THIRD-PARTY.md).
+Copyright 2026 nekory-dev. Licensed under the [Apache License 2.0](LICENSE). The downloads also contain [software by others](THIRD-PARTY.md).
