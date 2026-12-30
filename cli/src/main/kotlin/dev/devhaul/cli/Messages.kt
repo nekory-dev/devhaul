@@ -7,6 +7,7 @@ import java.util.Locale
 /** 화면에 보여 주는 모든 문장. 언어를 더할 때는 이 인터페이스를 구현하고 [messagesFor] 에 등록한다. */
 interface Messages {
     val appHelp: String
+    val installed: String
     val checkHelp: String
     val folderHelp: String
     val jsonHelp: String

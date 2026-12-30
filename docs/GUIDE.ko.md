@@ -34,7 +34,7 @@ devhaul pack ~/projects --to /media/usb --secret blog    # blog 의 .env 도 묶
 ```
 
 - 저장소는 `.git`, 커밋하지 않은 변경, 무시하는 메모까지 묶는다. Git 에 없는 프로젝트도 묶는다.
-- 비밀 파일은 고른 것만 묶는다. `--with-secrets` 는 `.env` 같은 설정을 확인받고 모두 고른다. 키는 `--secret` 에 파일을 하나씩 적는다. `.git/config` 의 토큰처럼 다른 파일 안에 적힌 비밀은 알아내지 못하고 함께 묶는다.
+- 비밀 파일은 고른 것만 묶는다. `--with-secrets` 는 `.env` 같은 설정을 확인받고 모두 고른다. `--yes` 를 붙이면 묻지 않는다. 키는 `--secret` 에 파일을 하나씩 적는다. `.git/config` 의 토큰처럼 다른 파일 안에 적힌 비밀은 알아내지 못하고 함께 묶는다.
 - 묶지 않는 것: 다시 만들 수 있는 것(`node_modules`, Git 이 무시하는 `build` 등), 프로젝트에 들어 있지 않은 파일, Docker 의 DB. 링크는 따라가지 않고 가리키는 곳만 적는다.
 - 다 묶은 뒤 다시 읽어 파일마다 SHA-256 을 확인해야 완성된 이름을 준다. 묶는 동안 파일이 바뀌면 멈추고 아무것도 남기지 않는다.
 - 묶음은 [age](https://age-encryption.org) 로 암호화한 zip 이다. devhaul 이 없어도 `age -d -o bundle.zip devhaul-*.haul` 로 열 수 있다. 비밀번호를 잊으면 아무도 열 수 없다.
@@ -77,6 +77,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 - `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version`, `.tool-versions` 를 실행하지 않고 읽는다. 변수로 적은 버전은 "적혀 있지 않음" 으로 나온다.
 - `Gradle 이 받음` 은 Gradle 이 JDK 를 알아서 내려받게 설정한 프로젝트이다.
 - `--install` 을 붙이지 않으면 아무것도 설치하지 않는다.
+- `--install --yes` 는 묻지 않고 설치한다.
 
 `devhaul tools --install ~/projects` 는 없는 버전을 Windows 는 `winget`, macOS 는 Homebrew, Ubuntu 와 Debian 은 `apt` 로 설치한다. 실행할 명령을 그대로 보여 주고 먼저 묻는다. `unpack` 도 복원한 뒤에 묻는다.
 
@@ -89,5 +90,6 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 
 - 프로젝트의 코드를 실행하므로 명령을 보여 주고 먼저 묻는다.
 - 앱을 켜는 것은 따로 묻는다. **앱은 설정에 적힌 DB 에 연결하고, 마이그레이션 등으로 내용을 바꿀 수 있다.** 이 컴퓨터에서만 접속되는 임의의 포트로 켜고, 확인한 뒤 끈다.
+- `--yes` 는 묻지 않고 빌드하고 시험하지만 앱은 켜지 않는다. `--start` 를 붙이면 앱도 묻지 않고 켠다.
 - 실패한 까닭은 출력을 보고 짐작한 것이다. 출력에는 비밀 값이 섞일 수 있어 보여 주지 않고, 직접 실행할 명령을 알려 준다.
 - Gradle 이나 Maven 래퍼가 있는 프로젝트만 확인한다. Node.js 프로젝트는 아직 하지 않는다.

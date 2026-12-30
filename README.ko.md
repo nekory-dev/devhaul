@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#빠른-시작">빠른 시작</a> ·
+  <a href="#명령어">명령어</a> ·
   <a href="#설치">설치</a> ·
   <a href="docs/GUIDE.ko.md">사용 설명서</a> ·
   <a href="#동작-방식">동작 방식</a> ·
@@ -78,9 +79,43 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 
 `.env` 와 키는 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
 
+## 명령어
+
+| 어디서 | 명령 | 하는 일 | 옵션 |
+|---|---|---|---|
+| 어디서나 | `devhaul` | 설치되어 있는지와 다음에 할 일을 보여 준다 | `--version` 은 설치된 버전, `--help` 는 모든 명령 |
+| 옛 컴퓨터 | `devhaul check [폴더]` | 잃을 것을 찾는다. 읽기만 한다 | `--json`, `--redact` |
+| | `devhaul pack [폴더]` | 암호화한 파일 하나로 묶는다. `--to` 가 없으면 미리보기 | `--to`, `--secret`, `--with-secrets`, `--yes` |
+| | `devhaul send [폴더]` | 같은 네트워크의 컴퓨터로 보낸다 | `--secret`, `--with-secrets`, `--yes` |
+| 새 컴퓨터 | `devhaul unpack <파일>` | 묶음을 확인하고 복원한다. `--to` 가 없으면 내용만 보여 준다 | `--to`, `--yes` |
+| | `devhaul receive <주소>` | `send` 가 보내는 것을 받아 복원한다 | `--to`, `--yes` |
+| | `devhaul tools [폴더]` | 필요한 JDK 와 Node.js 를 보여 준다 | `--install`, `--yes` |
+| | `devhaul verify [폴더]` | 빌드, 시험, 앱 기동을 해 본다 | `--yes`, `--start` |
+
+폴더를 생략하면 현재 폴더이다. 옵션 설명은 `devhaul <명령> --help` 로 본다.
+
 ## 설치
 
-**[최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)** 에서 운영체제에 맞는 파일을 내려받는다. Java 가 들어 있어 Git 만 있으면 된다.
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.ps1 | iex
+```
+
+**Linux, macOS**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.sh | sh
+```
+
+업데이트할 때도 같은 줄을 다시 실행한다. [최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)를 내려받아 해시를 확인하고, 관리자 권한 없이 내 계정에만 설치하고, `PATH` 에 넣는다. 먼저 [install.ps1](install.ps1) 과 [install.sh](install.sh) 를 읽어 봐도 된다. Java 가 들어 있어 Git 만 있으면 된다.
+
+그다음 `devhaul` 을 치면 설치되어 있는지, `devhaul --version` 을 치면 어떤 버전인지 나온다.
+
+<details>
+<summary>스크립트 없이 설치하기</summary>
+
+[최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)에서 운영체제에 맞는 파일을 내려받는다. 해시는 `SHA256SUMS` 에 있다. `devhaul` 만 입력해 쓰려면 프로그램이 있는 폴더를 `PATH` 에 넣는다.
 
 | 운영체제 | 실행 | 참고 |
 |---|---|---|
@@ -88,7 +123,15 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 | Linux x64 | `tar xzf devhaul-*.tar.gz` 뒤 `devhaul/bin/devhaul` | 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다 |
 | macOS (Apple 실리콘) | `tar xzf devhaul-*.tar.gz` 뒤 터미널에서 `devhaul.app/Contents/MacOS/devhaul` | Apple 의 서명이 없다. 내려받은 파일을 macOS 가 막으면 `xattr -dr com.apple.quarantine devhaul.app` 을 먼저 실행한다 |
 
-`devhaul` 만 입력해 쓰려면 프로그램이 있는 폴더를 `PATH` 에 넣는다. 파일의 해시는 릴리즈 페이지의 `SHA256SUMS` 에 있다.
+</details>
+
+<details>
+<summary>지우기</summary>
+
+- **Windows:** `%LOCALAPPDATA%\Programs\devhaul` 폴더를 지우고, "계정의 환경 변수 편집" 의 `Path` 에서 뺀다.
+- **Linux, macOS:** `rm -r ~/.local/share/devhaul ~/.local/bin/devhaul`. 설치 스크립트가 셸 설정에 `# devhaul` 줄을 넣었으면 함께 지운다.
+
+</details>
 
 <details>
 <summary>직접 빌드하기</summary>

@@ -48,7 +48,7 @@ class MessagesTest {
     ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
 
     private fun everything(messages: Messages) = with(messages) {
-        listOf(appHelp, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound, places(3)) +
+        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound, places(3)) +
             limits + Severity.entries.map(::label) + problems.map(::describe)
     }
 
