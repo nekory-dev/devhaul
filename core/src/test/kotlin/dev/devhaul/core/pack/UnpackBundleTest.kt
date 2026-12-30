@@ -156,6 +156,14 @@ class UnpackBundleTest {
         assertTrue(plan(OperatingSystem.LINUX).problems.single().kind == RestoreProblemKind.EXISTS)
     }
 
+    @Test
+    fun `macOS 에서는 글자를 합치면 같은 이름을 하나만 복원한다`() {
+        val apart = java.text.Normalizer.normalize("p/한글", java.text.Normalizer.Form.NFD)
+        forge(listOf("p/한글", apart))
+        assertEquals(listOf(RestoreProblem(apart, RestoreProblemKind.CASE)), plan(OperatingSystem.MACOS).problems)
+        assertTrue(plan(OperatingSystem.LINUX).problems.isEmpty())
+    }
+
     @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `링크와 실행 권한을 복원하고 밖을 가리키는 링크는 만들지 않는다`() {

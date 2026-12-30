@@ -1,0 +1,58 @@
+# 비공개 저장소에서 macOS 는 Linux 보다 10배 비싸다. 이름에 macos 가 든 브랜치와 직접 실행할 때만 돌린다
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**macos**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Build and test
+        run: ./gradlew build :cli:packageApp --continue
+      - name: Move a project with Korean names
+        if: always()
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/run" "$RUNNER_TEMP/out" "$RUNNER_TEMP/projects/demo"
+          tar xzf cli/build/package/*.tar.gz -C "$RUNNER_TEMP/run"
+          ls "$RUNNER_TEMP/run" cli/build/package
+          app="$RUNNER_TEMP/run/devhaul.app/Contents/MacOS/devhaul"
+          "$app" --version
+          codesign --verify --verbose "$RUNNER_TEMP/run/devhaul.app"
+          cd "$RUNNER_TEMP/projects/demo"
+          git init -q
+          # 자모로 풀린 이름으로 만든다
+          name=$(python3 -c "import unicodedata; print(unicodedata.normalize('NFD', '한글 메모.txt'))")
+          echo hello > "$name"
+          printf '#!/bin/sh\necho ok\n' > run.sh && chmod +x run.sh
+          git add . && git -c user.name=t -c user.email=t@example.invalid commit -qm first
+          cd -
+          echo "fake test password" | "$app" pack "$RUNNER_TEMP/projects" --to "$RUNNER_TEMP/out"
+          echo "fake test password" | "$app" unpack "$RUNNER_TEMP"/out/*.haul --to "$RUNNER_TEMP/new" --yes
+          cd "$RUNNER_TEMP/new/demo" && test -z "$(git status --porcelain)" && ./run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bundle
+          path: ${{ runner.temp }}/out
+          retention-days: 1
+      - name: Stop Gradle so that its cache can be saved
+        if: always()
+        run: ./gradlew --stop

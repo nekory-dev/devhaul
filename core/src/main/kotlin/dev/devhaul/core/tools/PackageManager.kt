@@ -25,6 +25,7 @@ interface PackageManager {
 fun findPackageManager(system: OperatingSystem? = OperatingSystem.detect()): PackageManager? = when (system) {
     OperatingSystem.WINDOWS -> Winget().takeIf { query(listOf("winget", "--version")) != null }
     OperatingSystem.LINUX -> Apt(root = System.getProperty("user.name") == "root").takeIf { query(listOf("apt-get", "--version")) != null }
+    OperatingSystem.MACOS -> Homebrew().takeIf { query(listOf("brew", "--version")) != null }
     else -> null
 }
 
@@ -95,5 +96,32 @@ internal class Apt(private val root: Boolean, private val ask: (List<String>) ->
         val JDK = Regex("""(?m)^(openjdk-(\d+)-jdk)\s""")
         val CURRENT = Regex("""(?m)^Value: (/.+)$""")
         val NODE = Regex("""Candidate: (?:\d+:)?(\d+)\.""")
+    }
+}
+
+internal class Homebrew(private val ask: (List<String>) -> String? = ::query) : PackageManager {
+    override fun offer(): Offer {
+        val jdk = JDK.findAll(ask(listOf("brew", "search", "--cask", "/^temurin@/")).orEmpty()).associate { it.groupValues[2].toInt() to it.groupValues[1] }
+        val node = NODE.findAll(ask(listOf("brew", "search", "--formula", "/^node@/")).orEmpty()).associate { it.groupValues[2].toInt() to it.groupValues[1] }
+        val latest = LATEST.find(ask(listOf("brew", "info", "--json=v2", "--formula", "node")).orEmpty())?.groupValues?.get(1)?.toInt()
+        return Offer(jdk, if (latest == null) node else node + (latest to "node"))
+    }
+
+    // Homebrew 의 JDK 설치는 JAVA_HOME 을 바꾸지 않는다. JAVA_HOME 이 없으면 macOS 가 가장 높은 버전을 쓴다
+    override fun commands(jdk: Map<Int, String>, node: String?, firstJdk: Int?): List<List<String>> = buildList {
+        // brew 는 설치하면서 이미 있는 것과 그것을 쓰는 다른 프로그램까지 새 버전으로 바꾼다. 그러지 않게 한다
+        val install = listOf("env", "HOMEBREW_NO_INSTALL_UPGRADE=1", "HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1", "brew", "install")
+        if (jdk.isNotEmpty()) add(install + "--cask" + jdk.values)
+        if (node != null) {
+            add(install + "--formula" + node)
+            // 버전을 고정한 Node.js 는 PATH 에 연결되지 않을 수 있다. 이미 연결되었으면 아무것도 바꾸지 않는다
+            if ('@' in node) add(listOf("brew", "link", node))
+        }
+    }
+
+    private companion object {
+        val JDK = Regex("""(?m)^(temurin@(\d+))\b""")
+        val NODE = Regex("""(?m)^(node@(\d+))\b""")
+        val LATEST = Regex(""""stable"\s*:\s*"(\d+)\.""")
     }
 }

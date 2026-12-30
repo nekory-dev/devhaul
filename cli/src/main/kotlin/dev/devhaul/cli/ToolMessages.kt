@@ -57,10 +57,10 @@ object EnglishTools : ToolMessages {
         is VersionNeed.Range -> "${toolName(tool)} ${printable(version.text)}"
     }
 
-    override val installHelp = "Install the missing tools with winget or apt, after showing the commands and asking you"
+    override val installHelp = "Install the missing tools with winget, apt or Homebrew, after showing the commands and asking you"
     override val yesHelp = "Do not ask before installing"
     override val installHint = "To install the missing tools, run devhaul tools --install in the folder of your projects."
-    override val noPackageManager = "Cannot install here. This needs winget on Windows, or apt on Ubuntu and Debian."
+    override val noPackageManager = "Cannot install here. This needs winget on Windows, Homebrew on macOS, or apt on Ubuntu and Debian."
 
     override fun problem(kind: InstallProblemKind) = when (kind) {
         InstallProblemKind.NOT_OFFERED -> "cannot be installed, this version is not offered here. On Linux, run apt-get update and try again"
@@ -100,10 +100,10 @@ object KoreanTools : ToolMessages {
         is VersionNeed.Range -> "${toolName(tool)} ${printable(version.text)}"
     }
 
-    override val installHelp = "없는 도구를 winget 이나 apt 로 설치한다. 실행할 명령을 보여 주고 먼저 묻는다"
+    override val installHelp = "없는 도구를 winget, apt, Homebrew 로 설치한다. 실행할 명령을 보여 주고 먼저 묻는다"
     override val yesHelp = "설치하기 전에 묻지 않는다"
     override val installHint = "없는 도구를 설치하려면 프로젝트가 있는 폴더에서 devhaul tools --install 을 실행한다."
-    override val noPackageManager = "여기서는 설치할 수 없다. Windows 의 winget, Ubuntu 와 Debian 의 apt 가 필요하다."
+    override val noPackageManager = "여기서는 설치할 수 없다. Windows 의 winget, macOS 의 Homebrew, Ubuntu 와 Debian 의 apt 가 필요하다."
 
     override fun problem(kind: InstallProblemKind) = when (kind) {
         InstallProblemKind.NOT_OFFERED -> "설치할 수 없음. 여기서는 이 버전을 제공하지 않음. Linux 이면 apt-get update 를 실행하고 다시 해 본다"

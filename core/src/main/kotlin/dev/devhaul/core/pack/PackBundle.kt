@@ -1,6 +1,5 @@
 package dev.devhaul.core.pack
 
-import dev.devhaul.core.OperatingSystem
 import kage.Age
 import kage.crypto.scrypt.ScryptRecipient
 import java.io.FileOutputStream
@@ -95,7 +94,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
             zip.setLevel(Deflater.BEST_SPEED)
             val files = writeFiles(zip)
             plan.emptyFolders.forEach {
-                zip.putNextEntry(ZipEntry("$FILES${name(it)}/"))
+                zip.putNextEntry(ZipEntry("$FILES${composedName(it)}/"))
                 zip.closeEntry()
             }
             val manifest = manifest(files)
@@ -107,10 +106,10 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
     }
 
     private fun writeFiles(zip: ZipOutputStream): List<FileEntry> {
-        val byProject = (plan.files + secrets.sorted().map { PackFile(it, 0) }).groupBy { file -> plan.projects.first { file.path.startsWith(it) } }
+        val byProject = (plan.files + secrets.sorted().map { PackFile(it, 0, stored = composed(it, plan.system)) }).groupBy { file -> plan.projects.first { file.path.startsWith(it) } }
         return plan.projects.flatMap { project ->
             onProject(project)
-            byProject[project].orEmpty().mapNotNull { writeFile(zip, it.path, it.executable) }
+            byProject[project].orEmpty().mapNotNull { writeFile(zip, it.path, name(it.stored), it.executable) }
         }
     }
 
@@ -119,7 +118,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
      * - 열 수 없거나 다른 프로그램이 잠근 파일은 건너뛰고 기록
      * - 읽는 동안 사라지거나 바뀌면 [SourceChangedException]
      */
-    private fun writeFile(zip: ZipOutputStream, file: Path, gitExecutable: Boolean?): FileEntry? {
+    private fun writeFile(zip: ZipOutputStream, file: Path, name: String, gitExecutable: Boolean?): FileEntry? {
         val before = attributes(file)
         val input = try {
             file.inputStream()
@@ -139,7 +138,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
             }
             val digest = MessageDigest.getInstance("SHA-256")
             var size = 0L
-            zip.putNextEntry(ZipEntry(FILES + name(file)).apply { lastModifiedTime = before.lastModifiedTime() })
+            zip.putNextEntry(ZipEntry(FILES + name).apply { lastModifiedTime = before.lastModifiedTime() })
             while (read != -1) {
                 digest.update(buffer, 0, read)
                 zip.write(buffer, 0, read)
@@ -149,7 +148,7 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
             zip.closeEntry()
             val after = attributes(file)
             if (size != after.size() || before.lastModifiedTime() != after.lastModifiedTime()) throw SourceChangedException(file)
-            return FileEntry(name(file), size, digest.digest().toHex(), before.lastModifiedTime().toMillis(), isExecutable(file) ?: gitExecutable)
+            return FileEntry(name, size, digest.digest().toHex(), before.lastModifiedTime().toMillis(), isExecutable(file) ?: gitExecutable)
         }
     }
 
@@ -171,18 +170,21 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
 
     private fun manifest(files: List<FileEntry>) = Manifest(
         formatVersion = FORMAT_VERSION,
-        os = OperatingSystem.detect()?.name?.lowercase(),
-        projects = plan.projects.map(::name),
+        os = plan.system?.name?.lowercase(),
+        projects = plan.projects.map(::composedName),
         files = files,
-        emptyFolders = plan.emptyFolders.map(::name),
-        links = plan.links.map { LinkEntry(name(it), it.readSymbolicLink().pathString) },
+        emptyFolders = plan.emptyFolders.map(::composedName),
+        links = plan.links.map { LinkEntry(composedName(it), it.readSymbolicLink().pathString) },
         notes = (
             plan.notes + plan.secrets.filter { it.path !in secrets }.map { PackNote(it.path, NoteKind.SECRET) } +
                 unreadable.map { PackNote(it, NoteKind.UNREADABLE) }
-            ).map { NoteEntry(name(it.path), it.kind.name.lowercase()) },
+            ).map { NoteEntry(composedName(it.path), it.kind.name.lowercase()) },
     )
 
-    private fun name(path: Path) = path.relativeTo(plan.base).invariantSeparatorsPathString
+    private fun composedName(path: Path) = name(composed(path, plan.system))
+
+    /** 묶음 안의 경로. 이미 묶음에 적을 이름으로 바꾼 위치를 받는다 */
+    private fun name(stored: Path) = stored.relativeTo(composed(plan.base, plan.system)).invariantSeparatorsPathString
 }
 
 /** 닫기 전에 디스크까지 쓴다. USB 를 바로 뽑아도 되게 하려는 것이다 */

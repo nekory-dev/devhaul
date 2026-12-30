@@ -151,6 +151,8 @@ private fun readApp(jar: Path): App? = try {
 private fun javaHome(target: VerifyTarget, jdks: Map<Int, Path>): Map<String, String> {
     if (System.getenv("JAVA_HOME") != null || jdks.isEmpty()) return emptyMap()
     val onPath = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparatorChar).filter { it.isNotBlank() }
+        // macOS 의 /usr/bin/java 는 Java 가 없어도 있는 안내용 프로그램이다
+        .filterNot { OperatingSystem.detect() == OperatingSystem.MACOS && it == "/usr/bin" }
         .any { java.io.File(it, if (WINDOWS) "java.exe" else "java").exists() }
     if (onPath) return emptyMap()
     val need = findRequirements(target.folder).firstOrNull { it.tool == Tool.JDK }?.version ?: VersionNeed.Unknown

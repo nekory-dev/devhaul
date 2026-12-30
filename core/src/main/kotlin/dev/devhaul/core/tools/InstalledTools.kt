@@ -57,8 +57,9 @@ fun findInstalledTools(
         variables["NVM_HOME"]?.let(::folder)?.let { addAll(children(it)) }
         // 방금 설치해 이 터미널의 PATH 에 아직 없는 것도 찾는다
         if (windows) variables["ProgramFiles"]?.let(::folder)?.let { add(it.resolve("nodejs")) }
+        if (system == OperatingSystem.MACOS) addAll(HOMEBREW.flatMap { children(Path.of(it)) }.filter { it.name.startsWith("node@") })
     }.filter { it.resolve("node.exe").exists() || it.resolve("bin/node").exists() }
-        .mapNotNull { if (it.name == "nodejs") nodeVersion(it.resolve("node.exe")) else major(it.name) }
+        .mapNotNull { if (it.name == "nodejs") nodeVersion(it.resolve("node.exe")) else major(it.name.removePrefix("node@")) }
     val current = variables.path.map { it.resolve(executable("node", windows)) }.firstOrNull { it.exists() }?.let(::nodeVersion)
     return InstalledTools(findJdks(environment, home, system).keys, (nodes + listOfNotNull(current)).toSet())
 }
@@ -79,6 +80,10 @@ internal fun findJdks(
         if (windows) {
             val programs = listOfNotNull(variables["ProgramFiles"]?.let(::folder))
             addAll(programs.flatMap { base -> JDK_VENDORS.flatMap { children(base.resolve(it)) } })
+        } else if (system == OperatingSystem.MACOS) {
+            // Homebrew 의 openjdk 는 Gradle 도 찾지 못하므로 PATH 에 있을 때만 센다
+            val folders = listOf(home.resolve("Library/Java/JavaVirtualMachines"), Path.of("/Library/Java/JavaVirtualMachines"))
+            addAll(folders.flatMap(::children).map { it.resolve("Contents/Home") })
         } else {
             addAll(children(Path.of("/usr/lib/jvm")))
         }
@@ -93,6 +98,7 @@ private class Variables(private val values: Map<String, String>, private val win
     val path get() = get("PATH").orEmpty().split(File.pathSeparatorChar).mapNotNull(::folder)
 }
 
+private val HOMEBREW = listOf("/opt/homebrew/opt", "/usr/local/opt")
 private val JDK_VENDORS = listOf("Java", "Eclipse Adoptium", "Microsoft", "Amazon Corretto", "Zulu", "BellSoft")
 
 private fun executable(name: String, windows: Boolean) = if (windows) "$name.exe" else name

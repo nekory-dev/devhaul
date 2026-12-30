@@ -1,5 +1,6 @@
 package dev.devhaul.core.pack
 
+import dev.devhaul.core.OperatingSystem
 import dev.devhaul.core.check.PROJECT_FILES
 import dev.devhaul.core.check.SecretKind
 import dev.devhaul.core.check.isJunction
@@ -25,8 +26,11 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
-/** @property executable Git 에 적힌 실행 권한. Git 이 관리하지 않으면 null */
-data class PackFile(val path: Path, val size: Long, val executable: Boolean? = null)
+/**
+ * @property executable Git 에 적힌 실행 권한. Git 이 관리하지 않으면 null
+ * @property stored 묶음에 적을 위치. macOS 에서는 디스크의 이름과 글자가 다를 수 있음
+ */
+data class PackFile(val path: Path, val size: Long, val executable: Boolean? = null, val stored: Path = path)
 
 /** @property bulk 한꺼번에 고르기에 넣어도 되는지. 키는 하나씩만 고른다 */
 data class SecretFile(val path: Path, val size: Long, val modified: Long, val bulk: Boolean)
@@ -73,13 +77,16 @@ data class PackPlan(
     val secrets: List<SecretFile>,
     val notes: List<PackNote>,
     val outside: List<Path>,
+    internal val system: OperatingSystem? = OperatingSystem.detect(),
 )
 
 /** [1] 폴더 아래의 저장소와 프로젝트를 묶는 계획. 읽기만 함 */
-fun planPack(root: Path): PackPlan {
+fun planPack(root: Path): PackPlan = planPack(root, OperatingSystem.detect())
+
+internal fun planPack(root: Path, system: OperatingSystem?): PackPlan {
     val search = searchRepositories(root)
     val projects = search.outermost
-    val collector = Collector(search.repositories)
+    val collector = Collector(search.repositories, system)
     projects.forEach(collector::collect)
     return PackPlan(
         base = if (root in projects) root.parent ?: root else root,
@@ -90,6 +97,7 @@ fun planPack(root: Path): PackPlan {
         secrets = collector.secrets,
         notes = (collector.notes + search.unreadable.map { PackNote(it, NoteKind.UNREADABLE) }).distinct().sortedBy { it.path },
         outside = if (projects.isEmpty()) emptyList() else findOutside(root, projects),
+        system = system,
     )
 }
 
@@ -105,14 +113,17 @@ private fun findOutside(dir: Path, projects: List<Path>): List<Path> {
 }
 
 /** 프로젝트의 파일을 묶을 것, 비밀 파일, 뺄 것으로 나눈다. */
-private class Collector(private val repositories: List<Path>) {
+private class Collector(private val repositories: List<Path>, private val system: OperatingSystem?) {
     val files = mutableListOf<PackFile>()
     val emptyFolders = mutableListOf<Path>()
     val links = mutableListOf<Path>()
     val secrets = mutableListOf<SecretFile>()
     val notes = mutableListOf<PackNote>()
 
-    private class Repository(val path: Path, val tracked: Map<Path, Boolean>, val regenerated: Set<Path>)
+    private class Repository(val path: Path, val tracked: Map<Path, TrackedFile>, val regenerated: Set<Path>)
+
+    /** @property path Git 에 적힌 그대로의 위치 */
+    private class TrackedFile(val path: Path, val executable: Boolean)
 
     fun collect(project: Path) {
         // 저장소 안의 저장소는 자기 규칙을 따르므로 가장 안쪽 것을 쓴다
@@ -141,12 +152,15 @@ private class Collector(private val repositories: List<Path>) {
                 when {
                     attrs.isSymbolicLink -> links.add(file)
                     !attrs.isRegularFile -> notes.add(PackNote(file, NoteKind.SPECIAL))
-                    repository != null && file in repository.regenerated -> notes.add(PackNote(file, NoteKind.REGENERATED))
+                    repository != null && composed(file, system) in repository.regenerated -> notes.add(PackNote(file, NoteKind.REGENERATED))
                     kind != null -> {
                         val bulk = kind == SecretKind.ENVIRONMENT || kind == SecretKind.SPRING_SETTING
                         secrets.add(SecretFile(file, attrs.size(), attrs.lastModifiedTime().toMillis(), bulk))
                     }
-                    else -> files.add(PackFile(file, attrs.size(), repository?.tracked?.get(file)))
+                    else -> {
+                        val tracked = repository?.tracked?.get(composed(file, system))
+                        files.add(PackFile(file, attrs.size(), tracked?.executable, tracked?.path ?: composed(file, system)))
+                    }
                 }
                 return FileVisitResult.CONTINUE
             }
@@ -173,7 +187,11 @@ private class Collector(private val repositories: List<Path>) {
 
     private fun read(path: Path): Repository {
         val ignored = readWorkingTree(path).ignored.filter(::isRegenerated)
-        return Repository(path, findTrackedFiles(path), ignored.mapTo(HashSet(), path::resolve))
+        val root = composed(path, system)
+        val tracked = findTrackedFiles(path).entries.associate { (file, executable) ->
+            composed(file, system) to TrackedFile(root.resolve(path.relativize(file)), executable)
+        }
+        return Repository(path, tracked, ignored.mapTo(HashSet()) { composed(path.resolve(it), system) })
     }
 
     /**
@@ -184,7 +202,7 @@ private class Collector(private val repositories: List<Path>) {
      */
     private fun isRegenerated(dir: Path, repository: Repository?): Boolean {
         val matches = when {
-            repository != null -> dir in repository.regenerated
+            repository != null -> composed(dir, system) in repository.regenerated
             dir.name in BUILD_FOLDERS -> PROJECT_FILES.any { dir.resolveSibling(it).exists() }
             else -> dir.name in TOOL_FOLDERS
         }
@@ -194,7 +212,7 @@ private class Collector(private val repositories: List<Path>) {
     /** [2] 골라야 묶는 비밀 파일인지. Git 이 관리하는 파일은 이미 커밋에 들어 있으므로 묻지 않음 */
     private fun secretKind(file: Path, repository: Repository?): SecretKind? = when {
         repository == null -> projectSecretKind(file.name)
-        file.startsWith(repository.path.resolve(".git")) || file in repository.tracked -> null
+        file.startsWith(repository.path.resolve(".git")) || composed(file, system) in repository.tracked -> null
         else -> secretKind(file.name)
     }
 

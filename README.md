@@ -99,9 +99,9 @@ Tools your projects need
 - `GRADLE GETS IT` means that the project lets Gradle download its JDK.
 - It installs nothing unless you add `--install`.
 
-`devhaul tools --install ~/projects` installs the missing versions with `winget` on Windows, or `apt` on Ubuntu and Debian. It shows the exact commands and asks first. `unpack` offers the same after restoring.
+`devhaul tools --install ~/projects` installs the missing versions with `winget` on Windows, Homebrew on macOS, or `apt` on Ubuntu and Debian. It shows the exact commands and asks first. `unpack` offers the same after restoring.
 
-- The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same.
+- The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same. On macOS, set `JAVA_HOME` to keep it: without it, macOS uses the newest JDK.
 - If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
 - Installing with `winget` has not been tested on a real computer yet.
 
@@ -137,7 +137,7 @@ On Windows, use `.\gradlew` instead of `./gradlew`. The archive is written to `c
 |---|---|---|
 | Windows x64 | Unzip, then run `devhaul\devhaul.exe` in a terminal | Not signed, so Windows may show a warning the first time |
 | Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
-| macOS | Not supported yet | |
+| macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
 
 ## Usage
 
