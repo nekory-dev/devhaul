@@ -25,6 +25,7 @@ internal class Redactor {
             checkup = checkup.copy(
                 repositories = checkup.repositories.map(::path),
                 projects = checkup.projects.map(::path),
+                skipped = checkup.skipped.map(::path),
                 findings = checkup.findings.map { it.copy(path = path(it.path), problem = problem(it.problem)) },
             ),
             docker = report.docker.copy(

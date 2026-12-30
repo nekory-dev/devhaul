@@ -52,6 +52,7 @@ internal fun renderJson(report: Report, version: String): String {
                 }
             }
         }
+        putJsonArray("skipped") { report.checkup.skipped.forEach { add(it.relativeTo(report.root).invariantSeparatorsPathString) } }
         putJsonArray("notChecked") { NOT_CHECKED.forEach { add(it) } }
     }
     return escapeNonAscii(json.encodeToString(JsonObject.serializer(), document))

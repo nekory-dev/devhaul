@@ -8,6 +8,7 @@ Every command takes a folder and works on all repositories and projects below it
 
 ```bash
 devhaul check ~/projects            # check every repository and project below a folder (default: current folder)
+devhaul check --all ~/projects      # do not shorten long lists
 devhaul check --redact ~/projects   # hide names, so that you can share the result
 devhaul check --json ~/projects     # for other programs
 ```
@@ -17,7 +18,11 @@ devhaul check --json ~/projects     # for other programs
 - **`--redact`** replaces folder, branch, container and volume names with numbers. Counts, kinds of problems and common file names such as `.env` stay, so look over the result before you post it.
 - **`--json`** is the same in every language. `formatVersion` goes up when a field is removed or changes its meaning.
 
-A project is a folder with a build file (`build.gradle`, `pom.xml`, `package.json`, ...), a Compose file or a `.env`. When the same problem appears in three or more places, it is written once with the names together. The count in the first line is the number before grouping.
+A project is a folder with a build file (`build.gradle`, `pom.xml`, `package.json`, ...), a Compose file or a `.env`.
+
+The result is grouped by project, with the most serious problems first. `●` is danger: it exists only on this computer. `○` is caution: you may lose it, so look yourself. `×` could not be checked. A terminal that cannot show these signs gets `!`, `-` and `x`. Long lists of cautions are shortened unless you add `--all`. Dangers are never shortened.
+
+You can run it on your home folder. App data (`AppData`, `~/Library`, `~/.cache`), temporary files and installed programs are skipped, and the result says which folders those were. To check one of them, name that folder. The other commands skip the same folders.
 
 ### What it does not find yet
 

@@ -1,6 +1,8 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.check.CheckProgress
 import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.FindingKind
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.check.Severity
 
@@ -30,9 +32,31 @@ object Korean : Messages {
 
     override fun noLosses(repositories: Int) = "저장소 ${repositories}개에서 잃을 것을 찾지 못했다."
 
-    override fun losses(count: Int, repositories: Int) = "지금 반납하면 잃는 것 ${count}건 (저장소 ${repositories}개 조사)"
+    override val losses = "지금 이 컴퓨터를 반납하면 잃는 것"
 
-    override fun failures(count: Int) = "조사하지 못한 것 ${count}건. 직접 확인해야 한다."
+    override fun checked(repositories: Int) = "저장소 ${repositories}개 조사"
+
+    override fun failures(count: Int) = "조사하지 못한 곳 ${count}곳. 직접 확인해야 한다"
+
+    override fun moreCautions(count: Int) = "주의할 곳이 ${count}곳 더 있다. 전부 보려면 --all 을 붙인다"
+
+    override fun more(count: Int) = "외 ${count}개"
+
+    override fun skipped(folders: String) =
+        "앱 데이터, 임시 파일, 설치된 프로그램은 조사하지 않았다: $folders. 조사하려면 그 폴더를 직접 지정한다."
+
+    override val nextStep = "다음: devhaul pack 이나 devhaul send 로 프로젝트를 옮긴다"
+
+    override fun commandWithDashes(command: String) = "명령에는 -- 를 붙이지 않는다. 이렇게 실행한다: devhaul $command"
+
+    override val allHelp = "목록이 길어도 줄이지 않고 모두 보여 준다"
+
+    override fun progress(progress: CheckProgress) = when (val checked = progress.checked) {
+        null -> "프로젝트를 찾는 중: 저장소 ${progress.repositories}개"
+        else -> "저장소를 조사하는 중: ${progress.repositories}개 중 ${checked}개"
+    }
+
+    override val checkingDocker = "Docker 를 조사하는 중"
 
     override val limits = listOf(
         "원격과의 비교는 마지막 fetch 또는 push 기준이다.",
@@ -47,34 +71,45 @@ object Korean : Messages {
         Severity.UNKNOWN -> "실패"
     }
 
-    override fun describe(problem: Problem) = when (problem) {
+    override fun title(problem: Problem) = when (problem) {
         Problem.ProjectWithoutGit -> "Git 저장소가 아닌 프로젝트"
-        is Problem.NoRemote -> "원격 저장소 없음 (커밋 ${problem.commits}개)"
-        is Problem.Unpushed -> {
-            val places = problem.commits.branches + if (problem.commits.detachedHead) listOf("브랜치 없음") else emptyList()
-            "푸시하지 않은 커밋 ${problem.commits.count}개 (${places.joinToString()})"
-        }
-        is Problem.Uncommitted ->
-            "커밋하지 않은 변경 (수정 ${problem.changes.modified}개, 추가하지 않은 파일 ${problem.changes.untracked}개)"
+        is Problem.NoRemote -> "원격 저장소 없음"
+        is Problem.Unpushed -> "푸시하지 않은 커밋 ${problem.commits.count}개"
+        is Problem.Uncommitted -> "커밋하지 않은 변경"
         is Problem.Stash -> "stash ${problem.count}개"
-        Problem.FolderRemote -> "원격 저장소가 폴더. 이 컴퓨터에 있으면 함께 잃음"
+        Problem.FolderRemote -> "원격 저장소가 폴더"
         Problem.SecretSetting -> "Git 에 없는 설정 파일"
         Problem.SecretKey -> "Git 에 없는 키 파일"
-        Problem.Keystore -> "Git 에 없는 키 저장소. 앱 서명 키라면 잃었을 때 앱을 업데이트할 수 없음"
-        is Problem.IgnoredFiles -> "Git 이 무시함: ${shorten(problem.entries) { "외 ${it}개" }}. 다시 만들 수 없는 것은 따로 챙겨야 함"
-        is Problem.LocalDatabase -> {
-            val state = if (problem.running) "실행 중" else "꺼져 있음"
-            "${problem.database} 데이터 ($state, ${place(problem)}). 파일 복사 대신 덤프로 옮겨야 함"
-        }
-        is Problem.DockerVolume -> {
-            val containers = problem.containers.joinToString()
-            "Docker 볼륨 (${if (containers.isEmpty()) "사용하는 컨테이너 없음" else "사용하는 컨테이너: $containers"})"
-        }
+        Problem.Keystore -> "Git 에 없는 키 저장소"
+        is Problem.IgnoredFiles -> "Git 이 무시함"
+        is Problem.LocalDatabase -> "${problem.database} 데이터"
+        is Problem.DockerVolume -> "Docker 볼륨"
         is Problem.UnnamedVolumes -> "이름 없는 볼륨 ${problem.count}개"
-        is Problem.CheckFailed -> withDetail(reason(problem.reason), problem.detail)
+        is Problem.CheckFailed -> reason(problem.reason)
     }
 
-    override fun places(count: Int) = "${count}곳"
+    override fun detail(problem: Problem) = when (problem) {
+        is Problem.NoRemote -> "커밋 ${problem.commits}개"
+        is Problem.Unpushed ->
+            (problem.commits.branches + if (problem.commits.detachedHead) listOf("브랜치 없음") else emptyList()).joinToString()
+        is Problem.Uncommitted -> "수정 ${problem.changes.modified}개, 추가하지 않은 파일 ${problem.changes.untracked}개"
+        is Problem.IgnoredFiles -> shorten(problem.entries, ::more)
+        is Problem.LocalDatabase -> "${if (problem.running) "실행 중" else "꺼져 있음"}, ${place(problem)}"
+        is Problem.DockerVolume ->
+            if (problem.containers.isEmpty()) "사용하는 컨테이너 없음" else "사용하는 컨테이너: ${problem.containers.joinToString()}"
+        is Problem.CheckFailed -> problem.detail.orEmpty()
+        is Problem.Stash, is Problem.UnnamedVolumes, Problem.ProjectWithoutGit, Problem.FolderRemote,
+        Problem.SecretSetting, Problem.SecretKey, Problem.Keystore,
+        -> ""
+    }
+
+    override fun advice(kind: FindingKind) = when (kind) {
+        FindingKind.KEYSTORE -> "키 저장소: 앱 서명 키라면 잃었을 때 앱을 업데이트할 수 없다."
+        FindingKind.LOCAL_DATABASE -> "DB: 파일을 복사하지 말고 덤프로 옮긴다."
+        FindingKind.IGNORED_FILES -> "Git 이 무시한 것 중 다시 만들 수 없는 것은 따로 챙긴다."
+        FindingKind.FOLDER_REMOTE -> "원격 저장소가 이 컴퓨터의 폴더이면 함께 잃는다."
+        else -> null
+    }
 
     private fun place(database: Problem.LocalDatabase): String {
         val volumes = database.volumes + List(database.unnamedVolumes) { "(이름 없음)" }

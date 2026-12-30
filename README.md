@@ -84,7 +84,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 | Where | Command | What it does | Options |
 |---|---|---|---|
 | Any | `devhaul` | Shows that devhaul is installed and what to do next | `--version` shows the installed version, `--help` all commands |
-| Old computer | `devhaul check [folder]` | Finds what you would lose. Only reads | `--json`, `--redact` |
+| Old computer | `devhaul check [folder]` | Finds what you would lose. Only reads | `--all`, `--json`, `--redact` |
 | | `devhaul pack [folder]` | Packs your projects into one encrypted file. Without `--to`, only a preview | `--to`, `--secret`, `--with-secrets`, `--yes` |
 | | `devhaul send [folder]` | Sends your projects to a computer on the same network | `--secret`, `--with-secrets`, `--yes` |
 | New computer | `devhaul unpack <file>` | Checks a packed file and restores it. Without `--to`, only shows what is inside | `--to`, `--yes` |

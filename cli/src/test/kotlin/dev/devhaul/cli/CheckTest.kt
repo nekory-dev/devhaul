@@ -1,12 +1,15 @@
 package dev.devhaul.cli
 
 import com.github.ajalt.clikt.testing.test
+import dev.devhaul.core.check.Checkup
 import dev.devhaul.core.check.DockerCheckup
 import dev.devhaul.core.check.DockerFinding
 import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.Finding
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.git.FakeRepository
 import org.junit.jupiter.api.io.TempDir
+import java.nio.charset.Charset
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.pathString
@@ -14,6 +17,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class CheckTest {
     @TempDir
@@ -21,16 +25,16 @@ class CheckTest {
 
     private val noDocker = DockerCheckup(installed = false, emptyList())
 
-    private fun check(docker: DockerCheckup = noDocker, messages: Messages = Korean) =
-        Check(messages) { docker }.test(listOf(root.resolve("projects").createDirectories().pathString))
+    private fun check(docker: DockerCheckup = noDocker, messages: Messages = Korean, vararg options: String) =
+        Check(messages, Charsets.UTF_8) { docker }.test(listOf(root.resolve("projects").createDirectories().pathString) + options)
 
     @Test
     fun `잃는 것을 저장소 이름과 함께 보여 준다`() {
         FakeRepository.create(root, "projects/study-board").commit("하나")
         val result = check()
         assertEquals(0, result.statusCode)
-        assertContains(result.stdout, "지금 반납하면 잃는 것 1건 (저장소 1개 조사)")
-        assertContains(result.stdout, "[위험] study-board  원격 저장소 없음 (커밋 1개)")
+        assertContains(result.stdout, "● 위험 1   저장소 1개 조사")
+        assertContains(result.stdout, "study-board\n  ● 원격 저장소 없음  커밋 1개")
         assertContains(result.stdout, "아직 조사하지 않는 것")
     }
 
@@ -39,8 +43,8 @@ class CheckTest {
         root.resolve("projects/broken").createDirectories().resolve(".git").writeText("gitdir: 없는 폴더")
         val result = check()
         assertEquals(1, result.statusCode)
-        assertContains(result.stdout, "조사하지 못한 것")
-        assertContains(result.stdout, "[실패] broken")
+        assertContains(result.stdout, "조사하지 못한 곳 1곳")
+        assertContains(result.stdout, "  × broken  git 으로 이 저장소를 읽지 못함")
     }
 
     @Test
@@ -60,8 +64,9 @@ class CheckTest {
         FakeRepository.create(root, "projects/study-board").commit("하나")
         val result = check(DockerCheckup(true, listOf(DockerFinding("shop-mysql", Problem.LocalDatabase("MySQL", running = true)))))
         assertEquals(0, result.statusCode)
-        assertContains(result.stdout, "잃는 것 2건")
-        assertContains(result.stdout, "[주의] shop-mysql   MySQL 데이터")
+        assertContains(result.stdout, "● 위험 1   ○ 주의 1")
+        assertContains(result.stdout, "Docker\n  ○ MySQL 데이터      shop-mysql  실행 중, 컨테이너 안에만 있음")
+        assertContains(result.stdout, "덤프로 옮긴다")
     }
 
     @Test
@@ -70,32 +75,71 @@ class CheckTest {
         assertContains(check().stdout, "Docker 는 조사하지 않았다")
         val failed = check(DockerCheckup(true, listOf(DockerFinding(null, Problem.CheckFailed(FailureReason.DOCKER_FAILED, "cause")))))
         assertEquals(1, failed.statusCode)
-        assertContains(failed.stdout, "[실패] Docker  조사하지 못함. Docker 를 켜고 다시 실행한다 (cause)")
+        assertContains(failed.stdout, "  × Docker  조사하지 못함. Docker 를 켜고 다시 실행한다 (cause)")
+    }
+
+    private fun project(name: String) = root.resolve("projects/$name").createDirectories().apply { resolve("pom.xml").writeText("") }
+
+    @Test
+    fun `Git 에 없는 프로젝트는 상위 폴더별로 모은다`() {
+        listOf("old/a", "old/b", "c").forEach(::project)
+        assertContains(check().stdout, "Git 저장소가 아닌 프로젝트 (3)\n  ● c\n  ● old\n      a, b\n")
     }
 
     @Test
-    fun `같은 문제가 세 곳 이상이면 묶고 하나뿐인 문제를 먼저 보여 준다`() {
-        listOf("a", "b", "c").forEach { root.resolve("projects/$it").createDirectories().resolve("pom.xml").writeText("") }
-        FakeRepository.create(root, "projects/study-board").commit("하나")
-        val lines = check().stdout.lines()
-        assertEquals("지금 반납하면 잃는 것 4건 (저장소 1개 조사)", lines[0])
-        assertEquals("[위험] study-board  원격 저장소 없음 (커밋 1개)", lines[2])
-        assertEquals("[위험] Git 저장소가 아닌 프로젝트 (3곳)", lines[3])
-        assertEquals("    a, b, c", lines[4])
+    fun `한 프로젝트의 문제는 심각한 것부터 한곳에 모은다`() {
+        listOf("a", "b", "shop").forEach(::project)
+        root.resolve("projects/shop/.env").writeText("")
+        root.resolve("projects/shop/.env.local").writeText("")
+        val screen = check().stdout
+        assertContains(screen, "shop\n  ● Git 저장소가 아닌 프로젝트\n  ○ Git 에 없는 설정 파일       .env, .env.local\n")
+        assertContains(screen, "Git 저장소가 아닌 프로젝트 (2)\n  ● a\n  ● b\n")
     }
 
     @Test
-    fun `두 곳이면 묶지 않는다`() {
-        listOf("a", "b").forEach { root.resolve("projects/$it").createDirectories().resolve("pom.xml").writeText("") }
-        assertEquals(listOf("[위험] a  Git 저장소가 아닌 프로젝트", "[위험] b  Git 저장소가 아닌 프로젝트"), check().stdout.lines().subList(2, 4))
+    fun `주의할 곳이 많으면 줄이고 위험한 것은 줄이지 않는다`() {
+        val folders = List(12) { "p%02d".format(it) }
+        val report = Report(
+            root,
+            Checkup(folders.map(root::resolve), emptyList(), folders.map { Finding(root.resolve(it), Problem.FolderRemote) }),
+            noDocker,
+        )
+        val short = CheckScreen(Korean, report, all = false, Charsets.UTF_8).render()
+        assertContains(short, "주의할 곳이 2곳 더 있다")
+        assertFalse("p11" in short)
+        assertContains(CheckScreen(Korean, report, all = true, Charsets.UTF_8).render(), "p11")
+
+        val dangerous = Report(root, report.checkup.copy(findings = folders.map { Finding(root.resolve(it), Problem.Stash(1)) }), noDocker)
+        assertContains(CheckScreen(Korean, dangerous, all = false, Charsets.UTF_8).render(), "p11")
     }
 
     @Test
-    fun `줄여 쓴 문장이 같아도 내용이 다르면 묶지 않는다`() {
-        FakeRepository.create(root, "projects/study-board")
-        val findings = listOf("x", "y", "z").map { DockerFinding(it, Problem.IgnoredFiles(List(5) { n -> "f$n" } + it)) }
-        val lines = check(DockerCheckup(true, findings)).stdout.lines()
-        assertEquals(3, lines.count { "f4 외 1개" in it })
+    fun `조사하지 않은 폴더를 알린다`() {
+        project("a")
+        root.resolve("projects/Tool").createDirectories().resolve("unins000.exe").writeText("")
+        assertContains(check().stdout, "설치된 프로그램은 조사하지 않았다: Tool.")
+    }
+
+    @Test
+    fun `터미널에 없는 기호는 바꾼다`() {
+        assertEquals("●", marksFor(Charset.forName("ms949")).danger)
+        assertEquals("!", marksFor(Charset.forName("IBM437")).danger)
+        assertEquals(7, cellWidth("한글 ab"))
+        assertEquals("한", fit("한글", 3))
+    }
+
+    @Test
+    fun `이름과 내용의 제어 문자를 바꾼다`() {
+        val report = Report(root, Checkup(listOf(root), emptyList(), listOf(Finding(root, Problem.IgnoredFiles(listOf("a\u001b[2Jb"))))), noDocker)
+        assertContains(CheckScreen(Korean, report, all = false, Charsets.UTF_8).render(), "a?[2Jb")
+    }
+
+    @Test
+    fun `명령에 줄표를 붙이면 알아본다`() {
+        assertEquals("check", commandWithDashes(arrayOf("--check"), listOf("check", "pack")))
+        assertEquals(null, commandWithDashes(arrayOf("--help"), listOf("check")))
+        assertEquals(null, commandWithDashes(arrayOf("check"), listOf("check")))
+        assertEquals(null, commandWithDashes(emptyArray(), listOf("check")))
     }
 
     @Test
@@ -108,12 +152,9 @@ class CheckTest {
     fun `영어로 보여 준다`() {
         FakeRepository.create(root, "projects/study-board").commit("one")
         val docker = DockerCheckup(true, listOf(DockerFinding("shop-mysql", Problem.LocalDatabase("MySQL", true, listOf("shop-data")))))
-        val lines = check(docker, English).stdout.lines()
-        assertEquals("You would lose 2 things if you gave up this computer now (checked 1 repository)", lines[0])
-        assertEquals("[DANGER]  study-board  no remote repository (1 commit)", lines[2])
-        assertEquals(
-            "[CAUTION] shop-mysql   MySQL data (running, Docker volume shop-data). Move it with a dump, not by copying files",
-            lines[3],
-        )
+        val screen = check(docker, English).stdout
+        assertContains(screen, "What you would lose if you gave up this computer now\n\n  ● DANGER 1   ○ CAUTION 1   checked 1 repository\n")
+        assertContains(screen, "study-board\n  ● No remote repository  1 commit\n")
+        assertContains(screen, "Docker\n  ○ MySQL data            shop-mysql  running, Docker volume shop-data\n")
     }
 }

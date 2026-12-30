@@ -1,6 +1,8 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.check.CheckProgress
 import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.FindingKind
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.check.Severity
 
@@ -32,11 +34,31 @@ object English : Messages {
     override fun noLosses(repositories: Int) =
         "Found nothing you would lose in ${count(repositories, "repository", "repositories")}."
 
-    override fun losses(count: Int, repositories: Int) =
-        "You would lose ${count(count, "thing")} if you gave up this computer now " +
-            "(checked ${count(repositories, "repository", "repositories")})"
+    override val losses = "What you would lose if you gave up this computer now"
 
-    override fun failures(count: Int) = "${count(count, "check")} failed. Please check by hand."
+    override fun checked(repositories: Int) = "checked ${count(repositories, "repository", "repositories")}"
+
+    override fun failures(count: Int) = "Could not check ${count(count, "place")}. Please look there yourself"
+
+    override fun moreCautions(count: Int) = "${count(count, "more place")} to look at yourself. Add --all to see everything"
+
+    override fun more(count: Int) = "and $count more"
+
+    override fun skipped(folders: String) =
+        "Skipped app data, temporary files and installed programs: $folders. To check one of them, name that folder."
+
+    override val nextStep = "Next: move your projects with devhaul pack or devhaul send"
+
+    override fun commandWithDashes(command: String) = "Commands have no dashes. Run this: devhaul $command"
+
+    override val allHelp = "Show everything, even when the list is long"
+
+    override fun progress(progress: CheckProgress) = when (val checked = progress.checked) {
+        null -> "Looking for projects: ${count(progress.repositories, "repository", "repositories")}"
+        else -> "Checking repositories: $checked of ${progress.repositories}"
+    }
+
+    override val checkingDocker = "Checking Docker"
 
     override val limits = listOf(
         "Remotes are compared as of your last fetch or push.",
@@ -52,34 +74,45 @@ object English : Messages {
         Severity.UNKNOWN -> "FAILED"
     }
 
-    override fun describe(problem: Problem) = when (problem) {
-        Problem.ProjectWithoutGit -> "project is not in a Git repository"
-        is Problem.NoRemote -> "no remote repository (${count(problem.commits, "commit")})"
-        is Problem.Unpushed -> {
-            val places = problem.commits.branches + if (problem.commits.detachedHead) listOf("no branch") else emptyList()
-            "${count(problem.commits.count, "unpushed commit")} (${places.joinToString()})"
-        }
-        is Problem.Uncommitted ->
-            "uncommitted changes (${problem.changes.modified} modified, ${problem.changes.untracked} untracked)"
+    override fun title(problem: Problem) = when (problem) {
+        Problem.ProjectWithoutGit -> "Not in a Git repository"
+        is Problem.NoRemote -> "No remote repository"
+        is Problem.Unpushed -> count(problem.commits.count, "unpushed commit")
+        is Problem.Uncommitted -> "Uncommitted changes"
         is Problem.Stash -> count(problem.count, "stash", "stashes")
-        Problem.FolderRemote -> "the remote is a folder. If it is on this computer, you lose it too"
-        Problem.SecretSetting -> "settings file not in Git"
-        Problem.SecretKey -> "key file not in Git"
-        Problem.Keystore -> "keystore not in Git. If it signs an app, losing it means you can no longer update that app"
-        is Problem.IgnoredFiles -> "ignored by Git: ${shorten(problem.entries) { "and $it more" }}. Keep what you cannot recreate"
-        is Problem.LocalDatabase -> {
-            val state = if (problem.running) "running" else "stopped"
-            "${problem.database} data ($state, ${place(problem)}). Move it with a dump, not by copying files"
-        }
-        is Problem.DockerVolume -> {
-            val user = if (problem.containers.isEmpty()) "not used by any container" else "used by ${problem.containers.joinToString()}"
-            "Docker volume ($user)"
-        }
+        Problem.FolderRemote -> "The remote is a folder"
+        Problem.SecretSetting -> "Settings file not in Git"
+        Problem.SecretKey -> "Key file not in Git"
+        Problem.Keystore -> "Keystore not in Git"
+        is Problem.IgnoredFiles -> "Ignored by Git"
+        is Problem.LocalDatabase -> "${problem.database} data"
+        is Problem.DockerVolume -> "Docker volume"
         is Problem.UnnamedVolumes -> count(problem.count, "unnamed volume")
-        is Problem.CheckFailed -> withDetail(reason(problem.reason), problem.detail)
+        is Problem.CheckFailed -> reason(problem.reason)
     }
 
-    override fun places(count: Int) = count(count, "place")
+    override fun detail(problem: Problem) = when (problem) {
+        is Problem.NoRemote -> count(problem.commits, "commit")
+        is Problem.Unpushed ->
+            (problem.commits.branches + if (problem.commits.detachedHead) listOf("no branch") else emptyList()).joinToString()
+        is Problem.Uncommitted -> "${problem.changes.modified} modified, ${problem.changes.untracked} untracked"
+        is Problem.IgnoredFiles -> shorten(problem.entries, ::more)
+        is Problem.LocalDatabase -> "${if (problem.running) "running" else "stopped"}, ${place(problem)}"
+        is Problem.DockerVolume ->
+            if (problem.containers.isEmpty()) "not used by any container" else "used by ${problem.containers.joinToString()}"
+        is Problem.CheckFailed -> problem.detail.orEmpty()
+        is Problem.Stash, is Problem.UnnamedVolumes, Problem.ProjectWithoutGit, Problem.FolderRemote,
+        Problem.SecretSetting, Problem.SecretKey, Problem.Keystore,
+        -> ""
+    }
+
+    override fun advice(kind: FindingKind) = when (kind) {
+        FindingKind.KEYSTORE -> "Keystore: if it signs an app, losing it means you can no longer update that app."
+        FindingKind.LOCAL_DATABASE -> "Database: move it with a dump, not by copying files."
+        FindingKind.IGNORED_FILES -> "Ignored by Git: keep what you cannot recreate."
+        FindingKind.FOLDER_REMOTE -> "A remote that is a folder on this computer is lost with it."
+        else -> null
+    }
 
     private fun place(database: Problem.LocalDatabase): String {
         val volumes = database.volumes + List(database.unnamedVolumes) { "(unnamed)" }
@@ -109,5 +142,3 @@ internal fun shorten(names: List<String>, more: (Int) -> String): String {
 }
 
 private const val MAX_NAMES = 5
-
-internal fun withDetail(message: String, detail: String?) = if (detail.isNullOrBlank()) message else "$message ($detail)"
