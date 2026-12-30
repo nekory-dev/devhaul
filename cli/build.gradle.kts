@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     application
@@ -37,6 +39,23 @@ tasks.jar {
     }
 }
 
+// 함께 배포하는 라이브러리의 라이선스를 빠뜨리지 않게 한다
+val checkNotices = tasks.register("checkNotices") {
+    description = "THIRD-PARTY.md 에 없는 라이브러리가 있으면 실패한다"
+    val notices = rootProject.file("THIRD-PARTY.md")
+    val libraries = configurations.runtimeClasspath.get().incoming.artifacts.resolvedArtifacts.map { artifacts ->
+        artifacts.mapNotNull { (it.id.componentIdentifier as? ModuleComponentIdentifier)?.moduleIdentifier?.toString() }.sorted()
+    }
+    inputs.file(notices)
+    inputs.property("libraries", libraries)
+    doLast {
+        val listed = notices.readLines().filter { it.startsWith("| ") }.map { it.split("|")[1].trim() }
+        val missing = libraries.get() - listed.toSet()
+        if (missing.isNotEmpty()) throw GradleException("THIRD-PARTY.md 에 없는 라이브러리: $missing")
+    }
+}
+tasks.check { dependsOn(checkNotices) }
+
 // Java 를 설치하지 않은 컴퓨터에서 실행하는 배포본. jpackage 는 실행 중인 운영체제용만 만들 수 있다
 val windows = System.getProperty("os.name").startsWith("Windows")
 val macos = System.getProperty("os.name").startsWith("Mac")
@@ -73,7 +92,7 @@ interface CleanFolder {
 /** [1] 나눠 줄 압축 파일. Linux 는 실행 권한을 지키려고 tar 를 쓴다 */
 fun AbstractArchiveTask.packageApp(os: String) {
     from(appImage)
-    from(rootProject.file("LICENSE")) { into("devhaul") }
+    from(rootProject.files("LICENSE", "THIRD-PARTY.md")) { into("devhaul") }
     useFileSystemPermissions()
     destinationDirectory = layout.buildDirectory.dir("package")
     archiveFileName = packageName(os, archiveExtension.get())
@@ -92,13 +111,13 @@ if (windows) {
     tasks.register<Exec>("packageApp") {
         val folder = layout.buildDirectory.dir("package").get().asFile
         val archive = folder.resolve(packageName("macos", "tar.gz"))
-        inputs.files(appImage, rootProject.file("LICENSE"))
+        inputs.files(appImage, rootProject.files("LICENSE", "THIRD-PARTY.md"))
         outputs.file(archive)
         doFirst { folder.mkdirs() }
         // ._ 로 시작하는 macOS 전용 파일을 넣지 않는다
         environment("COPYFILE_DISABLE", "1")
-        commandLine("tar", "-czf", archive.path, "-s", "/^LICENSE$/devhaul-LICENSE/")
-        args("-C", layout.buildDirectory.dir("app-image").get().asFile.path, "devhaul.app", "-C", rootDir.path, "LICENSE")
+        commandLine("tar", "-czf", archive.path, "-s", "/^LICENSE$/devhaul-LICENSE/", "-s", "/^THIRD-PARTY/devhaul-THIRD-PARTY/")
+        args("-C", layout.buildDirectory.dir("app-image").get().asFile.path, "devhaul.app", "-C", rootDir.path, "LICENSE", "THIRD-PARTY.md")
     }
 } else if (linux) {
     tasks.register<Tar>("packageApp") {
