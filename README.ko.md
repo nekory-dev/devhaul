@@ -10,7 +10,7 @@
 
 `git clone` 과 패키지 설치만으로는 돌아오지 않는 것들을 찾아, 안전하게 옮기고, 새 컴퓨터에서 실제로 돌아가는지 확인하는 도구.
 
-상태: **개발 초기 (2026-12-30).** `check` 로 Git 저장소, Git 에 없는 프로젝트, 비밀 파일, Docker 의 DB 와 볼륨을 진단하고, `pack` 으로 암호화한 파일 하나로 묶고, `unpack` 으로 복원한다. `tools` 는 필요한 도구 중 없는 것을 알린다. 도구 설치와 DB 옮기기는 아직 없다. **옛 컴퓨터를 지우기 전에 새 컴퓨터에서 빌드해 본다.**
+상태: **개발 초기 (2026-12-30).** `check` 로 Git 저장소, Git 에 없는 프로젝트, 비밀 파일, Docker 의 DB 와 볼륨을 진단하고, `pack` 으로 암호화한 파일 하나로 묶고, `unpack` 으로 복원한다. `tools` 는 필요한 도구 중 없는 것을 알리고 설치한다. DB 옮기기는 아직 없다. **옛 컴퓨터를 지우기 전에 새 컴퓨터에서 빌드해 본다.**
 
 - 계획서: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
 
@@ -76,7 +76,13 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 
 - `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version`, `.tool-versions` 를 실행하지 않고 읽는다. 변수로 적은 버전은 "적혀 있지 않음" 으로 나온다.
 - `Gradle 이 받음` 은 Gradle 이 JDK 를 알아서 내려받게 설정한 프로젝트이다.
-- 아직 설치하지는 않는다.
+- `--install` 을 붙이지 않으면 아무것도 설치하지 않는다.
+
+`devhaul tools --install ~/projects` 는 없는 버전을 Windows 는 `winget`, Ubuntu 와 Debian 은 `apt` 로 설치한다. 실행할 명령을 그대로 보여 주고 먼저 묻는다. `unpack` 도 복원한 뒤에 묻는다.
+
+- 이미 있는 JDK 와 Node.js 를 지우거나 새 버전으로 바꾸지 않고, 기본 `java` 도 그대로 둔다.
+- 다른 버전의 Node.js 가 이미 있으면 더 설치하지 않는다. nvm 이나 fnm 같은 버전 관리 도구를 쓴다.
+- `winget` 설치는 아직 실제 컴퓨터에서 확인하지 않았다.
 
 ## 개발
 

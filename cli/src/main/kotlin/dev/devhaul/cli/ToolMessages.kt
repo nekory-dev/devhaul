@@ -1,5 +1,6 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.tools.InstallProblemKind
 import dev.devhaul.core.tools.Tool
 import dev.devhaul.core.tools.ToolState
 import dev.devhaul.core.tools.VersionNeed
@@ -15,9 +16,21 @@ interface ToolMessages {
 
     fun label(state: ToolState): String
     fun describe(tool: Tool, version: VersionNeed): String
+
+    val installHelp: String
+    val yesHelp: String
+    val installHint: String
+    val noPackageManager: String
+    fun problem(kind: InstallProblemKind): String
+    fun toInstall(tools: String): String
+    val confirm: String
+    val confirmNeeded: String
+    val cancelled: String
+    fun failed(command: String, exitCode: Int?): String
+    val newTerminal: String
 }
 
-private fun name(tool: Tool) = when (tool) {
+internal fun toolName(tool: Tool) = when (tool) {
     Tool.JDK -> "JDK"
     Tool.NODE -> "Node.js"
 }
@@ -38,11 +51,31 @@ object EnglishTools : ToolMessages {
     }
 
     override fun describe(tool: Tool, version: VersionNeed) = when (version) {
-        VersionNeed.Unknown -> "${name(tool)} (version not stated)"
-        is VersionNeed.Exactly -> "${name(tool)} ${version.major}"
-        is VersionNeed.AtLeast -> "${name(tool)} ${version.major} or newer"
-        is VersionNeed.Range -> "${name(tool)} ${printable(version.text)}"
+        VersionNeed.Unknown -> "${toolName(tool)} (version not stated)"
+        is VersionNeed.Exactly -> "${toolName(tool)} ${version.major}"
+        is VersionNeed.AtLeast -> "${toolName(tool)} ${version.major} or newer"
+        is VersionNeed.Range -> "${toolName(tool)} ${printable(version.text)}"
     }
+
+    override val installHelp = "Install the missing tools with winget or apt, after showing the commands and asking you"
+    override val yesHelp = "Do not ask before installing"
+    override val installHint = "To install the missing tools, run devhaul tools --install in the folder of your projects."
+    override val noPackageManager = "Cannot install here. This needs winget on Windows, or apt on Ubuntu and Debian."
+
+    override fun problem(kind: InstallProblemKind) = when (kind) {
+        InstallProblemKind.NOT_OFFERED -> "cannot be installed, this version is not offered here. On Linux, run apt-get update and try again"
+        InstallProblemKind.OTHER_NODE ->
+            "not installed, because it would replace the Node.js you have or need elsewhere. Use a version manager such as nvm or fnm"
+    }
+
+    override fun toInstall(tools: String) = "To install: $tools. These commands will run:"
+    override val confirm = "Install? [y/N] "
+    override val confirmNeeded = "Installing needs your confirmation. Run it in a terminal, or add --yes."
+    override val cancelled = "Nothing was installed."
+    override fun failed(command: String, exitCode: Int?) =
+        "This command failed${exitCode?.let { " with code $it" }.orEmpty()}, and the ones after it did not run: $command"
+
+    override val newTerminal = "Open a new terminal before you use newly installed tools."
 }
 
 object KoreanTools : ToolMessages {
@@ -61,9 +94,28 @@ object KoreanTools : ToolMessages {
     }
 
     override fun describe(tool: Tool, version: VersionNeed) = when (version) {
-        VersionNeed.Unknown -> "${name(tool)} (버전이 적혀 있지 않음)"
-        is VersionNeed.Exactly -> "${name(tool)} ${version.major}"
-        is VersionNeed.AtLeast -> "${name(tool)} ${version.major} 이상"
-        is VersionNeed.Range -> "${name(tool)} ${printable(version.text)}"
+        VersionNeed.Unknown -> "${toolName(tool)} (버전이 적혀 있지 않음)"
+        is VersionNeed.Exactly -> "${toolName(tool)} ${version.major}"
+        is VersionNeed.AtLeast -> "${toolName(tool)} ${version.major} 이상"
+        is VersionNeed.Range -> "${toolName(tool)} ${printable(version.text)}"
     }
+
+    override val installHelp = "없는 도구를 winget 이나 apt 로 설치한다. 실행할 명령을 보여 주고 먼저 묻는다"
+    override val yesHelp = "설치하기 전에 묻지 않는다"
+    override val installHint = "없는 도구를 설치하려면 프로젝트가 있는 폴더에서 devhaul tools --install 을 실행한다."
+    override val noPackageManager = "여기서는 설치할 수 없다. Windows 의 winget, Ubuntu 와 Debian 의 apt 가 필요하다."
+
+    override fun problem(kind: InstallProblemKind) = when (kind) {
+        InstallProblemKind.NOT_OFFERED -> "설치할 수 없음. 여기서는 이 버전을 제공하지 않음. Linux 이면 apt-get update 를 실행하고 다시 해 본다"
+        InstallProblemKind.OTHER_NODE -> "설치하지 않음. 이미 있거나 다른 프로젝트에 필요한 Node.js 가 바뀜. nvm 이나 fnm 같은 버전 관리 도구를 쓴다"
+    }
+
+    override fun toInstall(tools: String) = "설치할 것: $tools. 아래 명령을 실행한다."
+    override val confirm = "설치할까? [y/N] "
+    override val confirmNeeded = "설치하려면 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."
+    override val cancelled = "아무것도 설치하지 않았다."
+    override fun failed(command: String, exitCode: Int?) =
+        "명령이 실패해${exitCode?.let { " (코드 $it)" }.orEmpty()} 뒤의 명령은 실행하지 않았다: $command"
+
+    override val newTerminal = "새로 설치한 도구는 터미널을 새로 열고 쓴다."
 }

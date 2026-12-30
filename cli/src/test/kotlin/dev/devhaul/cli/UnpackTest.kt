@@ -41,7 +41,7 @@ class UnpackTest {
         return packBundle(planPack(root.resolve("old")), emptySet(), root.resolve("a.haul"), password).bundle
     }
 
-    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input) { InstalledTools(jdk = setOf(25), node = emptySet()) }.test(listOf(bundle.pathString) + args)
+    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input, ToolSystem({ InstalledTools(jdk = setOf(25), node = emptySet()) }, { null }, { error("설치하면 안 됨") })).test(listOf(bundle.pathString) + args)
 
     @Test
     fun `내용을 보여 주고 확인받은 뒤에 복원한다`() {
