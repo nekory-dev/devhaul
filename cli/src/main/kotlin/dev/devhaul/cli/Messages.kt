@@ -16,6 +16,7 @@ interface Messages {
     val pack: PackMessages
     val unpack: UnpackMessages
     val tools: ToolMessages
+    val verify: VerifyMessages
 
     val nothingFound: String
     fun noLosses(repositories: Int): String

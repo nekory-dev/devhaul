@@ -9,7 +9,7 @@ fun main(args: Array<String>) {
     val text = messagesFor()
     // 결과를 읽는 프로그램에 방해되지 않게 표준 오류로 알린다
     if (!canReadFileNames()) System.err.println(text.localeWarning)
-    Devhaul(text).subcommands(Check(text), Pack(text), Unpack(text), Tools(text)).main(args)
+    Devhaul(text).subcommands(Check(text), Pack(text), Unpack(text), Tools(text), Verify(text)).main(args)
 }
 
 /**

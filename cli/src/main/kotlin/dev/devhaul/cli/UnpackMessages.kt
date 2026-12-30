@@ -86,7 +86,7 @@ object EnglishUnpack : UnpackMessages {
 
     override fun lineEndings(files: Int) = "Changed Windows line endings back to the committed ones in ${count(files, "file")}. Your edits were not touched."
     override val missingSecrets = "Secret files you still have to bring over or create"
-    override val next = "Before you erase the old computer, open the projects and build them here."
+    override val next = "Before you erase the old computer, run devhaul verify here to see whether the projects build and start."
     override fun notEnoughSpace(needed: String, available: String) = "Not enough space: needs $needed, $available free. Nothing was written."
     override fun failed(reason: String) = "Could not write the files. Unfinished projects were removed: $reason"
 
@@ -139,7 +139,7 @@ object KoreanUnpack : UnpackMessages {
     override fun done(projects: Int, files: Int, target: String) = "프로젝트 ${projects}개, 파일 ${files}개를 복원하고 확인했다: $target"
     override fun lineEndings(files: Int) = "파일 ${files}개의 Windows 줄바꿈을 커밋된 줄바꿈으로 되돌렸다. 직접 고친 파일은 건드리지 않았다."
     override val missingSecrets = "따로 가져오거나 새로 만들어야 하는 비밀 파일"
-    override val next = "옛 컴퓨터를 지우기 전에 여기서 프로젝트를 열고 빌드해 본다."
+    override val next = "옛 컴퓨터를 지우기 전에 여기서 devhaul verify 를 실행해 빌드와 기동이 되는지 확인한다."
     override fun notEnoughSpace(needed: String, available: String) = "용량이 부족하다. 필요한 용량 $needed, 남은 용량 $available. 아무것도 쓰지 않았다."
     override fun failed(reason: String) = "파일을 쓰지 못했다. 만들던 프로젝트는 지웠다: $reason"
 }

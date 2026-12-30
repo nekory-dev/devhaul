@@ -8,6 +8,7 @@ object English : Messages {
     override val pack = EnglishPack
     override val unpack = EnglishUnpack
     override val tools = EnglishTools
+    override val verify = EnglishVerify
     override val appHelp = "Move your development environment to another computer safely. (work in progress)"
     override val checkHelp = "Find what you would lose if you gave up this computer now. Read-only: nothing is changed."
     override val folderHelp = "Folder to check. Every Git repository and project below it is included (default: current folder)"

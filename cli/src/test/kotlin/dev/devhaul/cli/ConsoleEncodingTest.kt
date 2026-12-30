@@ -3,6 +3,8 @@ package dev.devhaul.cli
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.parallel.Execution
+import org.junit.jupiter.api.parallel.ExecutionMode
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
@@ -12,6 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+// PowerShell 은 느린 CI 컴퓨터에서 켜는 데만 1분 가까이 걸릴 때가 있어 한꺼번에 띄우지 않는다
+@Execution(ExecutionMode.SAME_THREAD)
 class ConsoleEncodingTest {
     @TempDir
     lateinit var temp: Path
@@ -50,7 +54,7 @@ class ConsoleEncodingTest {
                 environment()["DEVHAUL_LANG"] = "ko"
             }
             .start()
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "PowerShell 이 끝나지 않음")
+        assertTrue(process.waitFor(180, TimeUnit.SECONDS), "PowerShell 이 끝나지 않음")
         assertContains(result.readText(), "개발 환경을 다른 컴퓨터로")
     }
 }
