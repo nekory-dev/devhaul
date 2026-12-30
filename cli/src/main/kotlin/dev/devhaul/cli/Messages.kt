@@ -1,5 +1,7 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.check.CheckProgress
+import dev.devhaul.core.check.FindingKind
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.check.Severity
 import java.util.Locale
@@ -20,20 +22,37 @@ interface Messages {
     val verify: VerifyMessages
     val transfer: TransferMessages
 
+    /** 명령에 `--` 를 붙였을 때 */
+    fun commandWithDashes(command: String): String
+
+    val allHelp: String
+    fun progress(progress: CheckProgress): String
+    val checkingDocker: String
+
     val nothingFound: String
     fun noLosses(repositories: Int): String
-    fun losses(count: Int, repositories: Int): String
+    val losses: String
+    fun checked(repositories: Int): String
     fun failures(count: Int): String
+    fun moreCautions(count: Int): String
+    fun more(count: Int): String
+    fun skipped(folders: String): String
+    val nextStep: String
 
     /** 결과 끝에 붙이는 조사 범위와 한계 */
     val limits: List<String>
     val dockerNotFound: String
 
     fun label(severity: Severity): String
-    fun describe(problem: Problem): String
 
-    /** 같은 문제가 있는 곳의 수 */
-    fun places(count: Int): String
+    /** 문제를 짧게. 수와 이름은 [detail] 에 둔다 */
+    fun title(problem: Problem): String
+
+    /** 덧붙일 내용. 없으면 빈 글 */
+    fun detail(problem: Problem): String
+
+    /** 이 종류의 문제가 있을 때 한 번만 알릴 것 */
+    fun advice(kind: FindingKind): String?
 }
 
 /**

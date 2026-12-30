@@ -2,7 +2,9 @@ package dev.devhaul.cli
 
 import com.github.ajalt.clikt.testing.test
 import dev.devhaul.core.OperatingSystem
+import dev.devhaul.core.check.CheckProgress
 import dev.devhaul.core.check.FailureReason
+import dev.devhaul.core.check.FindingKind
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.check.Severity
 import dev.devhaul.core.git.UncommittedChanges
@@ -48,8 +50,11 @@ class MessagesTest {
     ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
 
     private fun everything(messages: Messages) = with(messages) {
-        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses(1, 2), failures(1), dockerNotFound, places(3)) +
-            limits + Severity.entries.map(::label) + problems.map(::describe)
+        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses, checked(1), failures(1), dockerNotFound, moreCautions(1), more(1), skipped("a"), nextStep) +
+            listOf(commandWithDashes("a"), allHelp, checkingDocker, progress(CheckProgress(1)), progress(CheckProgress(2, 1))) +
+            limits + Severity.entries.map(::label) + FindingKind.entries.mapNotNull(::advice) +
+            // `running` 처럼 이름만 있는 내용은 언어를 가릴 수 없어 제목과 함께 본다
+            problems.map { title(it) + detail(it) }
     }
 
     private fun everything(messages: PackMessages) = with(messages) {
@@ -100,11 +105,11 @@ class MessagesTest {
 
     @Test
     fun `영어의 단수와 복수를 구분한다`() {
-        assertEquals(listOf("1 stash", "2 stashes"), listOf(1, 2).map { English.describe(Problem.Stash(it)) })
+        assertEquals(listOf("1 stash", "2 stashes"), listOf(1, 2).map { English.title(Problem.Stash(it)) })
         val files = Problem.IgnoredFiles(List(7) { "f$it" })
-        assertEquals("ignored by Git: f0, f1, f2, f3, f4 and 2 more. Keep what you cannot recreate", English.describe(files))
+        assertEquals("f0, f1, f2, f3, f4 and 2 more", English.detail(files))
         assertEquals("Found nothing you would lose in 0 repositories.", English.noLosses(0))
-        assertEquals("1 check failed. Please check by hand.", English.failures(1))
+        assertEquals("Could not check 1 place. Please look there yourself", English.failures(1))
     }
 
     @Test

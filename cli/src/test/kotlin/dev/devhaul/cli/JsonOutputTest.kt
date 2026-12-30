@@ -120,7 +120,7 @@ class JsonOutputTest {
     fun `명령에서 JSON 과 이름 가리기를 함께 쓴다`() {
         FakeRepository.create(root, "acme/acme-api").commit("one")
         root.resolve("acme/acme-shop").createDirectories().resolve("pom.xml").writeText("x")
-        val command = { Check(Korean) { DockerCheckup(false, emptyList()) } }
+        val command = { Check(Korean, Charsets.UTF_8) { DockerCheckup(false, emptyList()) } }
         val folder = root.resolve("acme").pathString
 
         val result = command().test(listOf("--json", "--redact", folder))
@@ -129,16 +129,23 @@ class JsonOutputTest {
         assertFalse("acme" in result.stdout)
 
         val text = command().test(listOf("--redact", folder)).stdout
-        assertContains(text, "[위험] name-1")
+        assertContains(text, "name-1\n  ● 원격 저장소 없음")
         assertFalse("acme" in text)
     }
 
     @Test
     fun `조사한 폴더가 저장소여도 이름을 가린다`() {
         val repository = FakeRepository.create(root, "acme-api").commit("one")
-        val text = Check(English) { DockerCheckup(false, emptyList()) }.test(listOf("--redact", repository.path.pathString)).stdout
-        assertContains(text, "[DANGER] folder")
+        val text = Check(English, Charsets.UTF_8) { DockerCheckup(false, emptyList()) }.test(listOf("--redact", repository.path.pathString)).stdout
+        assertContains(text, "folder\n  ● No remote repository")
         assertFalse("acme" in text)
+    }
+
+    @Test
+    fun `조사하지 않은 폴더를 알리고 이름을 가린다`() {
+        val report = Report(root, Checkup(emptyList(), emptyList(), emptyList(), skipped = listOf(root.resolve("acme-tool"))), DockerCheckup(false, emptyList()))
+        assertEquals("acme-tool", parse(report).getValue("skipped").jsonArray.single().jsonPrimitive.content)
+        assertEquals("name-1", parse(Redactor().redact(report)).getValue("skipped").jsonArray.single().jsonPrimitive.content)
     }
 
     @Test
