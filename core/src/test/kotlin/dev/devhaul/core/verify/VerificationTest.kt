@@ -111,4 +111,18 @@ class VerificationTest {
         assertEquals(listOf(root.resolve("mono/backend")), findTargets(root.resolve("mono")).map { it.folder })
         assertTrue(findTargets(root.resolve("mono/backend/none").createDirectories()).isEmpty())
     }
+
+    @Test
+    fun `컴파일되지 않는 파일과 줄을 알아낸다`() {
+        val output = """
+            w: file:///C:/work/shop/src/main/kotlin/Old.kt:1:1 deprecated
+            e: file:///C:/work/shop/src/main/kotlin/Book.kt:34:5 Syntax error: secret-in-code
+            e: file:///C:/work/shop/src/main/kotlin/Book.kt:34:6 Syntax error
+            C:\\work\\shop\\src\\A.java:12: error: ';' expected
+            /work/shop/src/B.java:3: 경고: [removal]
+        """.trimIndent()
+        assertEquals(listOf(Cause(CauseKind.COMPILE, listOf("Book.kt:34", "A.java:12"))), findCauses(output))
+        assertEquals(listOf(Cause(CauseKind.COMPILE, listOf("C.java:7"))), findCauses("[ERROR] /work/shop/src/C.java:[7,20] cannot find symbol"))
+        assertEquals(emptyList(), findCauses("Started at Main.java:10\n[ERROR] Failed to execute goal"))
+    }
 }
