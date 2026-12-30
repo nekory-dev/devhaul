@@ -12,6 +12,7 @@ object English : Messages {
     override val tools = EnglishTools
     override val verify = EnglishVerify
     override val transfer = EnglishTransfer
+    override val update = EnglishUpdate
     override val appHelp = "Move your development environment to another computer safely. (work in progress)"
     override val installed = """
         devhaul is installed.

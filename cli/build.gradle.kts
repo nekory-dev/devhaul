@@ -32,6 +32,11 @@ tasks.test {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
+// update 명령이 실행하는 설치 스크립트
+tasks.processResources {
+    from(rootProject.files("install.ps1", "install.sh"))
+}
+
 // --version 이 읽는 값
 tasks.jar {
     manifest {

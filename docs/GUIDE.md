@@ -115,3 +115,15 @@ shop-api
 - In scripts, `--yes` builds and tests without asking, but does not start apps. Add `--start` to start them too.
 - The causes are guesses from the output. The output itself is not shown, because it may contain secrets. You get the command to run it yourself.
 - Only projects with a Gradle or Maven wrapper are verified. Node.js projects are not yet.
+
+## Updating devhaul
+
+```bash
+devhaul update         # shows the installed and the latest version, then asks
+devhaul update --yes   # does not ask
+```
+
+- It downloads the latest release from GitHub, compares its checksum and starts it once. Only then does it replace the old version. If anything fails, the old version stays.
+- On Windows the update continues in a new window, because a running program cannot be replaced. To see the result in a script, run `devhaul --version` afterwards.
+- It updates only a copy in the folder of the install script. For a copy that you unzipped somewhere else, it shows the download page.
+- devhaul looks for new versions only when you run this command. Version 0.1.0 does not have it: run the install line of the [README](../README.md) once.

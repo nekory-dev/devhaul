@@ -62,6 +62,10 @@ jobs:
           if command -v sha256sum > /dev/null; then sha256sum devhaul-*; else shasum -a 256 devhaul-*; fi > SHA256SUMS
           cp SHA256SUMS ../damaged
           for f in devhaul-*; do echo damaged > "../damaged/$f"; done
+          # update 가 새 버전으로 알아보는 릴리즈
+          mkdir ../newer
+          for f in devhaul-*; do cp "$f" "../newer/$(echo "$f" | sed -E 's/-[0-9.]+-/-99.0.0-/')"; done
+          sed -E 's/devhaul-[0-9.]+-/devhaul-99.0.0-/' SHA256SUMS > ../newer/SHA256SUMS
       - name: Install with install.ps1
         if: runner.os == 'Windows'
         shell: powershell
@@ -77,6 +81,15 @@ jobs:
           try { Get-Content -Raw install.ps1 | iex } catch { $refused = "$_" -like '*SHA-256*' }
           if (-not $refused) { throw 'A damaged file was installed' }
           devhaul --version
+          # 새 창에서 바꾸므로 파일이 바뀔 때까지 기다린다
+          $exe = (Get-Command devhaul).Source
+          Set-Content (Join-Path (Split-Path $exe) 'THIRD-PARTY.md') 'old'
+          $env:DEVHAUL_DOWNLOAD_URL = ([Uri]"$env:RUNNER_TEMP\newer").AbsoluteUri
+          devhaul update --yes
+          if ($LASTEXITCODE -ne 0) { throw 'update failed' }
+          for ($i = 0; $i -lt 60 -and (Get-Content (Join-Path (Split-Path $exe) 'THIRD-PARTY.md') -TotalCount 1 -ErrorAction SilentlyContinue) -in 'old', $null; $i++) { Start-Sleep 1 }
+          if ($i -eq 60) { throw 'The update did not replace the program' }
+          devhaul --version
       - name: Install with install.sh
         if: runner.os != 'Windows'
         run: |
@@ -87,6 +100,11 @@ jobs:
           test "$(grep -c '# devhaul' "$HOME/.zshrc")" = 1
           "$HOME/.local/bin/devhaul" --version
           if DEVHAUL_DOWNLOAD_URL="file://$RUNNER_TEMP/damaged" sh < install.sh; then exit 1; fi
+          "$HOME/.local/bin/devhaul" --version
+          before=$(ls -di "$HOME"/.local/share/devhaul/devhaul*)
+          DEVHAUL_DOWNLOAD_URL="file://$RUNNER_TEMP/newer" env -u SHELL "$HOME/.local/bin/devhaul" update --yes | tee "$RUNNER_TEMP/update.txt"
+          grep -q "^Installed devhaul " "$RUNNER_TEMP/update.txt"
+          test "$before" != "$(ls -di "$HOME"/.local/share/devhaul/devhaul*)"
           "$HOME/.local/bin/devhaul" --version
       # 압축을 푼 앱의 서명과, 자모로 풀린 한글 이름을 확인한다
       - name: Move a project with Korean names on macOS

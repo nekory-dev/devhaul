@@ -91,6 +91,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 | | `devhaul receive <주소>` | `send` 가 보내는 것을 받아 복원한다 | `--to`, `--yes` |
 | | `devhaul tools [폴더]` | 필요한 JDK 와 Node.js 를 보여 준다 | `--install`, `--yes` |
 | | `devhaul verify [폴더]` | 빌드, 시험, 앱 기동을 해 본다 | `--yes`, `--start` |
+| 어디서나 | `devhaul update` | devhaul 을 최신 버전으로 바꾼다. 먼저 묻는다 | `--yes` |
 
 폴더를 생략하면 현재 폴더이다. 옵션 설명은 `devhaul <명령> --help` 로 본다.
 
@@ -108,7 +109,7 @@ irm https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.sh | sh
 ```
 
-업데이트할 때도 같은 줄을 다시 실행한다. [최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)를 내려받아 해시를 확인하고, 관리자 권한 없이 내 계정에만 설치하고, `PATH` 에 넣는다. 먼저 [install.ps1](install.ps1) 과 [install.sh](install.sh) 를 읽어 봐도 된다. Java 가 들어 있어 Git 만 있으면 된다.
+업데이트할 때는 `devhaul update` 나 같은 줄을 다시 실행한다. [최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)를 내려받아 해시를 확인하고, 관리자 권한 없이 내 계정에만 설치하고, `PATH` 에 넣는다. 먼저 [install.ps1](install.ps1) 과 [install.sh](install.sh) 를 읽어 봐도 된다. Java 가 들어 있어 Git 만 있으면 된다.
 
 그다음 `devhaul` 을 치면 설치되어 있는지, `devhaul --version` 을 치면 어떤 버전인지 나온다.
 
@@ -187,7 +188,7 @@ flowchart LR
 | **덮어쓰지 않는다** | 새 컴퓨터에 이미 있는 프로젝트는 통째로 건너뛴다 |
 | **전부 아니면 전무** | 묶음이 조금이라도 손상됐거나 비밀번호가 틀리면 아무것도 쓰지 않는다 |
 | **비밀은 직접 고른다** | 이름으로만 찾고, 고른 것만 연다. 값은 보여 주지 않는다 |
-| **시키지 않으면 내보내지 않는다** | 계정, 서버, 사용 기록 수집이 없다. `send` 만 암호화한 묶음을 네트워크에 내놓고, 코드는 네트워크로 보내지 않는다 |
+| **시키지 않으면 내보내지 않는다** | 계정, 서버, 사용 기록 수집이 없다. `send` 만 암호화한 묶음을 네트워크에 내놓고, 코드는 네트워크로 보내지 않는다. 새 버전은 `update` 를 실행할 때만 확인한다 |
 | **먼저 묻는다** | 도구 설치, 프로젝트 코드 실행, 앱 기동을 따로 묻는다 |
 
 보안 문제를 찾으면 [비공개로](SECURITY.md) 알려 주기 바란다.

@@ -90,16 +90,21 @@ class MessagesTest {
             listOf(cannotConnect("a"), receiving("1 B"), receiveFailed, wrongCode, askFolder("a"), badFolder, cannotTell)
     }
 
+    private fun everything(messages: UpdateMessages) = with(messages) {
+        listOf(help, yesHelp, versions("1", "2", "a"), upToDate("1"), confirm, confirmNeeded, cancelled, cannotCheck("a", "b"), notOffered("a")) +
+            listOf(installedByHand("a"), continuesInWindow, waitingForExit, closing, pressEnter, cannotStart("a", "b"))
+    }
+
     @Test
     fun `영어 문장에 한글이 섞이지 않는다`() {
-        (everything(English) + everything(EnglishPack) + everything(EnglishUnpack) + everything(EnglishTools) + everything(EnglishVerify) + everything(EnglishTransfer)).forEach { assertFalse(hangul in it, it) }
-        listOf(Devhaul(English).test("--help"), Check(English).test("--help"), Pack(English).test("--help"), Unpack(English).test("--help"), Tools(English).test("--help"), Verify(English).test("--help"), Send(English).test("--help"), Receive(English).test("--help")).forEach { assertFalse(hangul in it.output, it.output) }
+        (everything(English) + everything(EnglishPack) + everything(EnglishUnpack) + everything(EnglishTools) + everything(EnglishVerify) + everything(EnglishTransfer) + everything(EnglishUpdate)).forEach { assertFalse(hangul in it, it) }
+        listOf(Devhaul(English).test("--help"), Check(English).test("--help"), Pack(English).test("--help"), Unpack(English).test("--help"), Tools(English).test("--help"), Verify(English).test("--help"), Send(English).test("--help"), Receive(English).test("--help"), Update(English).test("--help")).forEach { assertFalse(hangul in it.output, it.output) }
     }
 
     @Test
     fun `한국어 문장에는 모두 한글이 있다`() {
         // stash 는 Git 용어를 그대로 쓰고 개수에만 한글이 붙는다
-        (everything(Korean) + everything(KoreanPack) + everything(KoreanUnpack) + everything(KoreanTools) + everything(KoreanVerify) + everything(KoreanTransfer)).forEach { assertTrue(hangul in it, it) }
+        (everything(Korean) + everything(KoreanPack) + everything(KoreanUnpack) + everything(KoreanTools) + everything(KoreanVerify) + everything(KoreanTransfer) + everything(KoreanUpdate)).forEach { assertTrue(hangul in it, it) }
         assertContains(Check(Korean).test("--help").output, "반납하면")
     }
 

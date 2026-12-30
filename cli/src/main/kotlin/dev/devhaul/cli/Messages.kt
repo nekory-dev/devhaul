@@ -21,6 +21,7 @@ interface Messages {
     val tools: ToolMessages
     val verify: VerifyMessages
     val transfer: TransferMessages
+    val update: UpdateMessages
 
     /** 명령에 `--` 를 붙였을 때 */
     fun commandWithDashes(command: String): String
