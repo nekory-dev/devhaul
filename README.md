@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml"><img src="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/nekory-dev/devhaul/releases/latest"><img src="https://img.shields.io/github/v/release/nekory-dev/devhaul?color=129D92" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-129D92" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-129D92" alt="Platforms: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.5">
@@ -79,7 +80,20 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 
 ## Install
 
-There is no release to download yet, so you need to build it. Building needs JDK 25. The result brings its own Java, so running it needs only Git.
+**[Download the latest release](https://github.com/nekory-dev/devhaul/releases/latest)** for your system. It brings its own Java, so you need only Git.
+
+| System | Run it | Notes |
+|---|---|---|
+| Windows x64 | Unzip, then run `devhaul\devhaul.exe` in a terminal | Not signed, so Windows may show a warning the first time |
+| Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
+| macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
+
+To type just `devhaul`, add the folder of the program to your `PATH`. `SHA256SUMS` on the release page lists the checksums.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need JDK 25 and Git.
 
 ```bash
 git clone https://github.com/nekory-dev/devhaul.git
@@ -89,13 +103,7 @@ cd devhaul
 
 The archive is in `cli/build/package/`, for the operating system you build on.
 
-| System | Run it | Notes |
-|---|---|---|
-| Windows x64 | Unzip, then run `devhaul\devhaul.exe` in a terminal | Not signed, so Windows may show a warning the first time |
-| Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
-| macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
-
-To type just `devhaul`, add the folder of the program to your `PATH`.
+</details>
 
 <details>
 <summary>What has been tested</summary>
@@ -190,7 +198,7 @@ devhaul/
 - [x] Find and install missing JDK and Node.js versions
 - [x] Build, test and start projects on the new computer
 - [x] Send over the local network
-- [ ] First release with downloads for three systems
+- [x] First release with downloads for three systems
 - [ ] Install with one command (`winget`, Homebrew)
 - [ ] Move local databases, starting with MySQL in Docker
 - [ ] Desktop app that finds the other computer by itself
