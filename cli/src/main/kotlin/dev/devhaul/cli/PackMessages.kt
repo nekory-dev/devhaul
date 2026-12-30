@@ -94,7 +94,7 @@ object EnglishPack : PackMessages {
     override val verifying = "Reading the bundle back to check it"
     override fun done(path: String, files: Int, size: String) = "Packed and checked ${count(files, "file")}: $path ($size)"
     override val keepPassword =
-        "Without the password nobody can open it, including you. Restoring is not available in devhaul yet, so do not erase the old computer."
+        "Without the password nobody can open it, including you. On the new computer, run devhaul unpack with this file."
     override fun changed(path: String) = "Stopped because this file changed or disappeared while packing: $path. Close programs using it and try again."
     override fun destinationInside(project: String) = "Cannot save the bundle inside $project, which is being packed. Choose another folder."
     override fun failed(reason: String) = "Could not write the bundle. Check free space and permissions: $reason"
@@ -149,7 +149,7 @@ object KoreanPack : PackMessages {
     override val verifying = "묶음을 다시 읽어 확인하는 중"
     override fun done(path: String, files: Int, size: String) = "파일 ${files}개를 묶고 확인했다: $path ($size)"
     override val keepPassword =
-        "비밀번호를 잊으면 아무도 열 수 없다. devhaul 에는 아직 푸는 기능이 없으니 옛 컴퓨터를 지우지 않는다."
+        "비밀번호를 잊으면 아무도 열 수 없다. 새 컴퓨터에서는 이 파일로 devhaul unpack 을 실행한다."
     override fun changed(path: String) = "묶는 동안 바뀌거나 사라진 파일이 있어 멈췄다: $path. 사용 중인 프로그램을 끄고 다시 실행한다."
     override fun destinationInside(project: String) = "묶을 프로젝트 안에는 저장할 수 없다: $project. 다른 폴더를 고른다."
     override fun failed(reason: String) = "묶음을 쓰지 못했다. 남은 용량과 권한을 확인한다: $reason"

@@ -37,6 +37,7 @@ internal const val BUFFER_SIZE = 1 shl 16
 internal data class Manifest(
     val formatVersion: Int,
     val os: String?,
+    val projects: List<String> = emptyList(),
     val files: List<FileEntry>,
     val emptyFolders: List<String>,
     val links: List<LinkEntry>,
@@ -56,6 +57,9 @@ internal data class NoteEntry(val path: String, val kind: String)
 /** 묶음을 열 수 없음. 비밀번호가 틀린 것과 암호 정보가 손상된 것은 구분할 수 없다 */
 class WrongPasswordException(cause: Throwable) : Exception("wrong password or damaged header", cause)
 
+/** 이 버전이 모르는 새 형식의 묶음 */
+class NewerBundleException : Exception("bundle was made by a newer version")
+
 /** 묶음의 내용이 손상됨 */
 class DamagedBundleException(cause: Throwable? = null) : Exception("damaged bundle", cause)
 
@@ -66,23 +70,36 @@ internal fun ByteArray.toHex(): String = HexFormat.of().formatHex(this)
 
 internal fun encode(manifest: Manifest) = Json.encodeToString(Manifest.serializer(), manifest).toByteArray()
 
+private val json = Json { ignoreUnknownKeys = true }
+
+@Serializable
+private data class ManifestVersion(val formatVersion: Int)
+
+private fun decode(text: String): Manifest {
+    if (json.decodeFromString(ManifestVersion.serializer(), text).formatVersion > FORMAT_VERSION) throw NewerBundleException()
+    return json.decodeFromString(Manifest.serializer(), text)
+}
+
 /**
  * [2] 묶음 전체를 읽어 해시까지 확인하고 내용을 반환
- * - 디스크에 아무것도 쓰지 않음
  * - 비밀번호가 틀리면 [WrongPasswordException], 하나라도 다르면 [DamagedBundleException]
+ * - [open]: 파일 내용을 받을 곳. 기본은 버리므로 디스크에 아무것도 쓰지 않음.
+ *   끝까지 성공하기 전에 받은 내용은 믿으면 안 됨
  */
-internal fun verifyBundle(bundle: Path, password: String): Manifest = decrypt(bundle, password) { input ->
+internal fun verifyBundle(bundle: Path, password: String, open: (String) -> OutputStream? = { null }): Manifest = decrypt(bundle, password) { input ->
     val actual = HashMap<String, Pair<Long, String>>()
     var manifest: Manifest? = null
     val zip = ZipInputStream(input)
     while (true) {
         val entry = zip.nextEntry ?: break
         when {
-            entry.name == MANIFEST -> manifest = Json.decodeFromString(Manifest.serializer(), zip.readBytes().decodeToString())
+            entry.name == MANIFEST -> manifest = decode(zip.readBytes().decodeToString())
             entry.isDirectory -> Unit
             else -> {
                 val digest = MessageDigest.getInstance("SHA-256")
-                val size = zip.copyTo(DigestSink(digest), BUFFER_SIZE)
+                if (!entry.name.startsWith(FILES)) throw DamagedBundleException()
+                val output = open(entry.name.removePrefix(FILES)) ?: OutputStream.nullOutputStream()
+                val size = output.use { zip.copyTo(DigestSink(digest, it), BUFFER_SIZE) }
                 if (actual.put(entry.name, size to digest.digest().toHex()) != null) throw DamagedBundleException()
             }
         }
@@ -130,8 +147,11 @@ private fun isPasswordError(error: CryptoException) =
     error is kage.errors.InvalidIdentityException || error is kage.errors.NoIdentitiesException ||
         error is kage.errors.IncorrectIdentityException
 
-private class DigestSink(private val digest: MessageDigest) : OutputStream() {
-    override fun write(b: Int) = digest.update(b.toByte())
+private class DigestSink(private val digest: MessageDigest, private val output: OutputStream) : OutputStream() {
+    override fun write(b: Int) = write(byteArrayOf(b.toByte()))
 
-    override fun write(b: ByteArray, off: Int, len: Int) = digest.update(b, off, len)
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        digest.update(b, off, len)
+        output.write(b, off, len)
+    }
 }

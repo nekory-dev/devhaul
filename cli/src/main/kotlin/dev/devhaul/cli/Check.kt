@@ -118,5 +118,7 @@ internal fun wrap(names: List<String>, width: Int = LINE_WIDTH): List<String> =
 /** [5] 조사한 폴더 기준의 이름. 파일 이름의 제어 문자는 터미널을 조작할 수 있어 바꾼다 */
 internal fun displayName(root: Path, path: Path): String {
     val name = if (path == root) root.name.ifEmpty { root.pathString } else path.relativeTo(root).pathString
-    return name.replace(Regex("""\p{Cntrl}"""), "?")
+    return printable(name)
 }
+
+internal fun printable(name: String) = name.replace(Regex("""\p{Cntrl}"""), "?")

@@ -25,7 +25,8 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
-data class PackFile(val path: Path, val size: Long)
+/** @property executable Git 에 적힌 실행 권한. Git 이 관리하지 않으면 null */
+data class PackFile(val path: Path, val size: Long, val executable: Boolean? = null)
 
 /** @property bulk 한꺼번에 고르기에 넣어도 되는지. 키는 하나씩만 고른다 */
 data class SecretFile(val path: Path, val size: Long, val modified: Long, val bulk: Boolean)
@@ -112,7 +113,7 @@ private class Collector(private val repositories: List<Path>) {
     val secrets = mutableListOf<SecretFile>()
     val notes = mutableListOf<PackNote>()
 
-    private class Repository(val path: Path, val tracked: Set<Path>, val regenerated: Set<Path>)
+    private class Repository(val path: Path, val tracked: Map<Path, Boolean>, val regenerated: Set<Path>)
 
     fun collect(project: Path) {
         // 저장소 안의 저장소는 자기 규칙을 따르므로 가장 안쪽 것을 쓴다
@@ -146,7 +147,7 @@ private class Collector(private val repositories: List<Path>) {
                         val bulk = kind == SecretKind.ENVIRONMENT || kind == SecretKind.SPRING_SETTING
                         secrets.add(SecretFile(file, attrs.size(), attrs.lastModifiedTime().toMillis(), bulk))
                     }
-                    else -> files.add(PackFile(file, attrs.size()))
+                    else -> files.add(PackFile(file, attrs.size(), repository?.tracked?.get(file)))
                 }
                 return FileVisitResult.CONTINUE
             }

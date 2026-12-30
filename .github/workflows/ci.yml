@@ -42,7 +42,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/projects/demo" "$RUNNER_TEMP/out"
           echo '{}' > "$RUNNER_TEMP/projects/demo/package.json"
           echo "fake test password" | "$app" pack "$RUNNER_TEMP/projects" --to "$RUNNER_TEMP/out"
-          ls -l "$RUNNER_TEMP"/out/*.haul
+          echo "fake test password" | "$app" unpack "$RUNNER_TEMP"/out/*.haul --to "$RUNNER_TEMP/new" --yes
+          cmp "$RUNNER_TEMP/projects/demo/package.json" "$RUNNER_TEMP/new/demo/package.json"
       # Windows 에서는 Gradle 이 떠 있으면 잠긴 파일 때문에 의존성 캐시를 저장하지 못한다
       - name: Stop Gradle so that its cache can be saved
         run: ./gradlew --stop
