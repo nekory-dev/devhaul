@@ -36,7 +36,7 @@ devhaul pack ~/projects --to /media/usb                  # asks for a password, 
 devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env files of blog
 ```
 
-- **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you; keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
+- **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you (`--yes` skips the question); keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
 - **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
 - **No lock-in.** A bundle is a zip file encrypted with [age](https://age-encryption.org), so you can open it without devhaul: `age -d -o bundle.zip devhaul-*.haul`. Without the password nobody can open it.
@@ -87,6 +87,7 @@ Tools your projects need
 - It reads `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version` and `.tool-versions` without running them. A version set through a variable is shown as "not stated".
 - `GRADLE GETS IT` means that the project lets Gradle download its JDK.
 - It installs nothing unless you add `--install`.
+- `--install --yes` installs without asking.
 
 `devhaul tools --install ~/projects` installs the missing versions with `winget` on Windows, Homebrew on macOS, or `apt` on Ubuntu and Debian. It shows the exact commands and asks first. `unpack` offers the same after restoring.
 
@@ -106,5 +107,6 @@ shop-api
 
 - It runs code from your projects, so it shows the commands and asks first.
 - Starting apps is a separate question. **An app connects to the databases in its settings and may change them**, for example by running migrations. Apps start on a random port that only this computer can reach, and are stopped again.
+- In scripts, `--yes` builds and tests without asking, but does not start apps. Add `--start` to start them too.
 - The causes are guesses from the output. The output itself is not shown, because it may contain secrets. You get the command to run it yourself.
 - Only projects with a Gradle or Maven wrapper are verified. Node.js projects are not yet.

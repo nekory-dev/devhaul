@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#commands">Commands</a> ·
   <a href="#install">Install</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -78,6 +79,21 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 
 `.env` files and keys stay behind unless you add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
+## Commands
+
+| Where | Command | What it does | Options |
+|---|---|---|---|
+| Any | `devhaul` | Shows that devhaul is installed and what to do next | `--version` shows the installed version, `--help` all commands |
+| Old computer | `devhaul check [folder]` | Finds what you would lose. Only reads | `--json`, `--redact` |
+| | `devhaul pack [folder]` | Packs your projects into one encrypted file. Without `--to`, only a preview | `--to`, `--secret`, `--with-secrets`, `--yes` |
+| | `devhaul send [folder]` | Sends your projects to a computer on the same network | `--secret`, `--with-secrets`, `--yes` |
+| New computer | `devhaul unpack <file>` | Checks a packed file and restores it. Without `--to`, only shows what is inside | `--to`, `--yes` |
+| | `devhaul receive <address>` | Receives what `send` offers and restores it | `--to`, `--yes` |
+| | `devhaul tools [folder]` | Shows which JDK and Node.js your projects need | `--install`, `--yes` |
+| | `devhaul verify [folder]` | Builds, tests and starts your projects | `--yes`, `--start` |
+
+Without a folder, a command uses the current one. `devhaul <command> --help` explains its options.
+
 ## Install
 
 **[Download the latest release](https://github.com/nekory-dev/devhaul/releases/latest)** for your system. It brings its own Java, so you need only Git.
@@ -88,7 +104,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 | Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
 | macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
 
-To type just `devhaul`, add the folder of the program to your `PATH`. `SHA256SUMS` on the release page lists the checksums.
+To type just `devhaul`, add the folder of the program to your `PATH`. Then `devhaul` tells you that it is installed, and `devhaul --version` which version. `SHA256SUMS` on the release page lists the checksums.
 
 <details>
 <summary>Build it yourself</summary>
