@@ -38,8 +38,9 @@ class DestinationInsideException(val project: Path) : Exception("destination is 
  * @property files 묶은 파일 수
  * @property bytes 묶기 전의 크기
  * @property unreadable 계획할 때는 있었지만 열 수 없어 빠진 파일
+ * @property receipt 이 묶음을 연 쪽만 만들 수 있는 값
  */
-class PackResult(val bundle: Path, val files: Int, val bytes: Long, val bundleSize: Long, val unreadable: List<Path>)
+class PackResult(val bundle: Path, val files: Int, val bytes: Long, val bundleSize: Long, val unreadable: List<Path>, val receipt: String)
 
 /**
  * [1] 암호화한 묶음 만들기
@@ -77,7 +78,7 @@ internal fun packBundle(
         onVerify()
         if (verifyBundle(part, password) != manifest) throw DamagedBundleException()
         part.moveTo(folder.resolve(bundle.name))
-        return PackResult(bundle, manifest.files.size, manifest.files.sumOf { it.size }, bundle.fileSize(), writer.unreadable)
+        return PackResult(bundle, manifest.files.size, manifest.files.sumOf { it.size }, bundle.fileSize(), writer.unreadable, receipt(manifest))
     } finally {
         part.deleteIfExists()
     }
