@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml"><img src="https://github.com/nekory-dev/devhaul/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/nekory-dev/devhaul/releases/latest"><img src="https://img.shields.io/github/v/release/nekory-dev/devhaul?color=129D92" alt="최신 릴리즈"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-129D92" alt="라이선스: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-129D92" alt="지원: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.5">
@@ -79,7 +80,20 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 
 ## 설치
 
-아직 내려받을 릴리즈가 없어 직접 빌드해야 한다. 빌드에는 JDK 25 가 필요하다. 만든 프로그램에는 Java 가 들어 있어 실행할 때는 Git 만 있으면 된다.
+**[최신 릴리즈](https://github.com/nekory-dev/devhaul/releases/latest)** 에서 운영체제에 맞는 파일을 내려받는다. Java 가 들어 있어 Git 만 있으면 된다.
+
+| 운영체제 | 실행 | 참고 |
+|---|---|---|
+| Windows x64 | 압축을 풀고 터미널에서 `devhaul\devhaul.exe` | 서명이 없어 처음에 Windows 가 경고할 수 있다 |
+| Linux x64 | `tar xzf devhaul-*.tar.gz` 뒤 `devhaul/bin/devhaul` | 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다 |
+| macOS (Apple 실리콘) | `tar xzf devhaul-*.tar.gz` 뒤 터미널에서 `devhaul.app/Contents/MacOS/devhaul` | Apple 의 서명이 없다. 내려받은 파일을 macOS 가 막으면 `xattr -dr com.apple.quarantine devhaul.app` 을 먼저 실행한다 |
+
+`devhaul` 만 입력해 쓰려면 프로그램이 있는 폴더를 `PATH` 에 넣는다. 파일의 해시는 릴리즈 페이지의 `SHA256SUMS` 에 있다.
+
+<details>
+<summary>직접 빌드하기</summary>
+
+JDK 25 와 Git 이 필요하다.
 
 ```bash
 git clone https://github.com/nekory-dev/devhaul.git
@@ -89,13 +103,7 @@ cd devhaul
 
 압축 파일은 `cli/build/package/` 에 생긴다. 빌드한 운영체제용만 만든다.
 
-| 운영체제 | 실행 | 참고 |
-|---|---|---|
-| Windows x64 | 압축을 풀고 터미널에서 `devhaul\devhaul.exe` | 서명이 없어 처음에 Windows 가 경고할 수 있다 |
-| Linux x64 | `tar xzf devhaul-*.tar.gz` 뒤 `devhaul/bin/devhaul` | 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다 |
-| macOS (Apple 실리콘) | `tar xzf devhaul-*.tar.gz` 뒤 터미널에서 `devhaul.app/Contents/MacOS/devhaul` | Apple 의 서명이 없다. 내려받은 파일을 macOS 가 막으면 `xattr -dr com.apple.quarantine devhaul.app` 을 먼저 실행한다 |
-
-`devhaul` 만 입력해 쓰려면 프로그램이 있는 폴더를 `PATH` 에 넣는다.
+</details>
 
 <details>
 <summary>시험한 범위</summary>
@@ -190,7 +198,7 @@ devhaul/
 - [x] 없는 JDK 와 Node.js 찾기와 설치
 - [x] 새 컴퓨터에서 빌드, 시험, 기동 확인
 - [x] 같은 네트워크로 보내기
-- [ ] 세 운영체제용 첫 릴리즈
+- [x] 세 운영체제용 첫 릴리즈
 - [ ] 한 줄로 설치 (`winget`, Homebrew)
 - [ ] 로컬 DB 옮기기. Docker 의 MySQL 부터
 - [ ] 다른 컴퓨터를 스스로 찾는 데스크톱 앱
