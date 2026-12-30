@@ -106,5 +106,5 @@
     Write-Host "Installed $version"
     Write-Host "  in $target"
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host 'devhaul needs Git, which was not found: https://git-scm.com' }
-    if ($env:DEVHAUL_NO_MODIFY_PATH -eq '1') { Write-Host "Run it: $exe" } else { Write-Host 'Run it: devhaul check' }
+    if ((Get-Command devhaul -ErrorAction SilentlyContinue).Source -ne $exe) { Write-Host "Run it: $exe" } else { Write-Host 'Run it: devhaul check' }
 }

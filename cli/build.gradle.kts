@@ -32,6 +32,11 @@ tasks.test {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
+// update 명령이 실행하는 설치 스크립트
+tasks.processResources {
+    from(rootProject.files("install.ps1", "install.sh"))
+}
+
 // --version 이 읽는 값
 tasks.jar {
     manifest {
@@ -94,6 +99,8 @@ fun AbstractArchiveTask.packageApp(os: String) {
     from(appImage)
     from(rootProject.files("LICENSE", "THIRD-PARTY.md")) { into("devhaul") }
     useFileSystemPermissions()
+    // Gradle 의 기본값은 모든 파일의 날짜를 1980-02-01 로 적는다
+    isPreserveFileTimestamps = true
     destinationDirectory = layout.buildDirectory.dir("package")
     archiveFileName = packageName(os, archiveExtension.get())
 }

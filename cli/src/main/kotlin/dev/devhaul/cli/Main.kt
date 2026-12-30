@@ -10,7 +10,7 @@ fun main(args: Array<String>) {
     val text = messagesFor()
     // 결과를 읽는 프로그램에 방해되지 않게 표준 오류로 알린다
     if (!canReadFileNames()) System.err.println(text.localeWarning)
-    val commands = listOf(Check(text), Pack(text), Unpack(text), Send(text), Receive(text), Tools(text), Verify(text))
+    val commands = listOf(Check(text), Pack(text), Unpack(text), Send(text), Receive(text), Tools(text), Verify(text), Update(text))
     commandWithDashes(args, commands.map { it.commandName })?.let {
         System.err.println(text.commandWithDashes(it))
         exitProcess(1)

@@ -12,6 +12,7 @@ object Korean : Messages {
     override val tools = KoreanTools
     override val verify = KoreanVerify
     override val transfer = KoreanTransfer
+    override val update = KoreanUpdate
     override val appHelp = "개발 환경을 다른 컴퓨터로 안전하게 옮긴다. (개발 중)"
     override val installed = """
         devhaul 이 설치되어 있다.

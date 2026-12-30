@@ -35,7 +35,8 @@ sha256() {
 
 # Prints the settings file of the shell in use. Nothing for a shell this script does not know
 shell_settings() {
-    case "${SHELL##*/}" in
+    shell=${SHELL:-}
+    case "${shell##*/}" in
         zsh) echo "${ZDOTDIR:-$HOME}/.zshrc" ;;
         bash) if [ "$(uname -s)" = Darwin ]; then echo "$HOME/.bash_profile"; else echo "$HOME/.bashrc"; fi ;;
     esac

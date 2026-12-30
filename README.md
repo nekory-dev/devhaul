@@ -91,6 +91,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 | | `devhaul receive <address>` | Receives what `send` offers and restores it | `--to`, `--yes` |
 | | `devhaul tools [folder]` | Shows which JDK and Node.js your projects need | `--install`, `--yes` |
 | | `devhaul verify [folder]` | Builds, tests and starts your projects | `--yes`, `--start` |
+| Any | `devhaul update` | Updates devhaul itself, after asking you | `--yes` |
 
 Without a folder, a command uses the current one. `devhaul <command> --help` explains its options.
 
@@ -108,7 +109,7 @@ irm https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.sh | sh
 ```
 
-Run the same line again to update. It downloads the [latest release](https://github.com/nekory-dev/devhaul/releases/latest), compares its checksum, installs it for your user without administrator rights, and adds it to your `PATH`. You can read [install.ps1](install.ps1) and [install.sh](install.sh) first. devhaul brings its own Java, so you need only Git.
+To update later, run `devhaul update` or the same line again. It downloads the [latest release](https://github.com/nekory-dev/devhaul/releases/latest), compares its checksum, installs it for your user without administrator rights, and adds it to your `PATH`. You can read [install.ps1](install.ps1) and [install.sh](install.sh) first. devhaul brings its own Java, so you need only Git.
 
 Then `devhaul` tells you that it is installed, and `devhaul --version` which version.
 
@@ -187,7 +188,7 @@ A bundle is a zip file encrypted with [age](https://age-encryption.org), so you 
 | **Never overwrites** | A project that already exists on the new computer is skipped as a whole |
 | **All or nothing** | If one byte of a bundle is damaged or the password is wrong, nothing is written |
 | **Secrets are your choice** | They are found by name and opened only when you pick them. Their values are never shown |
-| **Nothing leaves unless you ask** | No account, server or telemetry. Only `send` offers your projects to your network, encrypted. The code never travels over it |
+| **Nothing leaves unless you ask** | No account, server or telemetry. Only `send` offers your projects to your network, encrypted. The code never travels over it. New versions are looked up only when you run `update` |
 | **Asks before it acts** | Installing tools, running your code and starting apps are separate questions |
 
 Found a hole? Please report it [privately](SECURITY.md).
