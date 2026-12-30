@@ -104,7 +104,7 @@ cd devhaul
 |---|---|
 | Windows | Windows 11 실제 컴퓨터, 그리고 바꿀 때마다 GitHub Actions |
 | Ubuntu 24.04 | 컨테이너, 그리고 바꿀 때마다 GitHub Actions. 실제 컴퓨터에서는 아직 |
-| macOS 15, Apple 실리콘 | 릴리즈 전에 GitHub Actions. 실제 Mac 에서는 아직 |
+| macOS 15, Apple 실리콘 | 바꿀 때마다 GitHub Actions. 실제 Mac 에서는 아직 |
 | Intel Mac | 지원하지 않음 |
 
 보내기는 Windows 와 Linux 컨테이너 사이에서 시험했고, 실제 컴퓨터 두 대 사이에서는 아직 해 보지 않았다. 써 보았다면 [알려 주기](https://github.com/nekory-dev/devhaul/issues/new/choose) 바란다.
@@ -150,7 +150,7 @@ flowchart LR
 | 암호화 | age 형식, [kage](https://github.com/android-password-store/kage) | 암호 방식을 직접 만들지 않고, 여러 구현이 있는 공개 형식을 쓴다 |
 | 데이터 | kotlinx.serialization | 묶음의 파일 목록과 JSON 출력 |
 | Git | 설치된 `git` | 터미널에서 쓰는 것과 같은 설정으로 같은 답을 얻는다 |
-| 시험 | JUnit 6, 실제 `git` 저장소 | 바꿀 때마다 Windows 와 Ubuntu 에서 돌린다 |
+| 시험 | JUnit 6, 실제 `git` 저장소 | 바꿀 때마다 Windows, Ubuntu, macOS 에서 돌린다 |
 | 빌드 | Gradle 9.8 | 설정 캐시로 다시 빌드하는 시간을 줄인다 |
 | 배포 | `jpackage` | 필요한 부분만 담은 Java 를 함께 넣어 사용자가 Java 를 설치하지 않아도 된다 |
 | 자동화 | GitHub Actions | 빌드, 시험, 만든 프로그램 실행, 세 운영체제의 릴리즈 초안 |
