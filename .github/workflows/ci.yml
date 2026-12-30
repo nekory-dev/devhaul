@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -34,8 +34,11 @@ jobs:
         run: ./gradlew build :cli:packageApp
       - name: Run the packaged app
         run: |
-          app=cli/build/app-image/devhaul
-          [ "$RUNNER_OS" = Windows ] && app=$app/devhaul.exe || app=$app/bin/devhaul
+          case "$RUNNER_OS" in
+            Windows) app=cli/build/app-image/devhaul/devhaul.exe ;;
+            macOS) app=cli/build/app-image/devhaul.app/Contents/MacOS/devhaul ;;
+            *) app=cli/build/app-image/devhaul/bin/devhaul ;;
+          esac
           "$app" --version
           "$app" --help
           ls -l cli/build/package
@@ -50,6 +53,25 @@ jobs:
           grep -oE '[a-z]+(-[a-z]+){5}' "$RUNNER_TEMP/send.txt" | "$app" receive 127.0.0.1 --to "$RUNNER_TEMP/received" --yes
           wait $!
           cmp "$RUNNER_TEMP/projects/demo/package.json" "$RUNNER_TEMP/received/demo/package.json"
+      # 압축을 푼 앱의 서명과, 자모로 풀린 한글 이름을 확인한다
+      - name: Move a project with Korean names on macOS
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/run" "$RUNNER_TEMP/out-ko" "$RUNNER_TEMP/projects-ko/demo"
+          tar xzf cli/build/package/*.tar.gz -C "$RUNNER_TEMP/run"
+          codesign --verify --verbose "$RUNNER_TEMP/run/devhaul.app"
+          app="$RUNNER_TEMP/run/devhaul.app/Contents/MacOS/devhaul"
+          cd "$RUNNER_TEMP/projects-ko/demo"
+          git init -q
+          name=$(python3 -c "import unicodedata; print(unicodedata.normalize('NFD', '한글 메모.txt'))")
+          echo hello > "$name"
+          printf '#!/bin/sh\necho ok\n' > run.sh && chmod +x run.sh
+          git add . && git -c user.name=t -c user.email=t@example.invalid commit -qm first
+          echo "fake test password" | "$app" pack "$RUNNER_TEMP/projects-ko" --to "$RUNNER_TEMP/out-ko"
+          echo "fake test password" | "$app" unpack "$RUNNER_TEMP"/out-ko/*.haul --to "$RUNNER_TEMP/new-ko" --yes
+          cd "$RUNNER_TEMP/new-ko/demo"
+          test -z "$(git status --porcelain)"
+          ./run.sh
       # Windows 에서는 Gradle 이 떠 있으면 잠긴 파일 때문에 의존성 캐시를 저장하지 못한다
       - name: Stop Gradle so that its cache can be saved
         run: ./gradlew --stop

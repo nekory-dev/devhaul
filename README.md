@@ -104,7 +104,7 @@ To type just `devhaul`, add the folder of the program to your `PATH`.
 |---|---|
 | Windows | On a real Windows 11 computer, and on GitHub Actions on every change |
 | Ubuntu 24.04 | In containers and on GitHub Actions, on every change. Not yet on a real computer |
-| macOS 15, Apple silicon | On GitHub Actions, before releases. Not yet on a real Mac |
+| macOS 15, Apple silicon | On GitHub Actions, on every change. Not yet on a real Mac |
 | Intel Macs | Not supported |
 
 Sending has been tested between Windows and a Linux container, not yet between two real computers. If you try it, please [tell us](https://github.com/nekory-dev/devhaul/issues/new/choose) how it goes.
@@ -150,7 +150,7 @@ Found a hole? Please report it [privately](SECURITY.md).
 | Encryption | age format with [kage](https://github.com/android-password-store/kage) | An open format with independent implementations, not our own cryptography |
 | Data | kotlinx.serialization | Manifest in the bundle, JSON output |
 | Git | The installed `git` | Same settings and same answers as in your terminal |
-| Tests | JUnit 6, with real `git` repositories | On Windows and Ubuntu for every change |
+| Tests | JUnit 6, with real `git` repositories | On Windows, Ubuntu and macOS for every change |
 | Build | Gradle 9.8 | The configuration cache keeps repeated builds fast |
 | Distribution | `jpackage` | Brings its own trimmed Java, so users do not have to install Java |
 | Automation | GitHub Actions | Builds, tests and tries the packaged program, and drafts releases for three systems |
