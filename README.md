@@ -10,7 +10,7 @@
 
 Before you return, wipe or replace a computer, devhaul shows you what `git clone` and a package install will not bring back: unpushed commits, projects that were never in Git, `.env` files, local databases in Docker.
 
-> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) and finding and installing missing tools (`tools`) work today. Moving databases does not yet. **Build your projects on the new computer before you erase the old one.**
+> **Early development.** Diagnosis (`check`), packing (`pack`), restoring (`unpack`) finding and installing missing tools (`tools`), and checking that projects run (`verify`) work today. Moving databases does not yet. **Run `verify` on the new computer before you erase the old one.**
 
 ## Example
 
@@ -104,6 +104,22 @@ Tools your projects need
 - The JDK and Node.js you already have are not removed or upgraded, and your default `java` stays the same.
 - If another Node.js version is already installed, it does not install a second one. Use a version manager such as nvm or fnm.
 - Installing with `winget` has not been tested on a real computer yet.
+
+## Checking that it works
+
+`devhaul verify ~/projects` builds and tests each project, and starts Spring Boot apps to see whether they come up.
+
+```text
+shop-api
+  [OK] build
+  [FAILED] tests
+      - It could not use its database. Check that the database runs and has the data and account it needs
+```
+
+- It runs code from your projects, so it shows the commands and asks first.
+- Starting apps is a separate question. **An app connects to the databases in its settings and may change them**, for example by running migrations. Apps start on a random port that only this computer can reach, and are stopped again.
+- The causes are guesses from the output. The output itself is not shown, because it may contain secrets. You get the command to run it yourself.
+- Only projects with a Gradle or Maven wrapper are verified. Node.js projects are not yet.
 
 ## Install
 

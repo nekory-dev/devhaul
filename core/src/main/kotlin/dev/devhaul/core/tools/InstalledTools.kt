@@ -51,31 +51,46 @@ fun findInstalledTools(
     system: OperatingSystem? = OperatingSystem.detect(),
 ): InstalledTools {
     val windows = system == OperatingSystem.WINDOWS
-    // Windows 의 환경 변수 이름은 대소문자를 구분하지 않는다
-    fun variable(name: String) = environment.entries.firstOrNull { it.key.equals(name, ignoreCase = windows) }?.value?.takeIf { it.isNotBlank() }
-    val path = variable("PATH").orEmpty().split(File.pathSeparatorChar).mapNotNull(::folder)
+    val variables = Variables(environment, windows)
+    val nodes = buildList {
+        addAll(children(home.resolve(".nvm/versions/node")))
+        variables["NVM_HOME"]?.let(::folder)?.let { addAll(children(it)) }
+        // 방금 설치해 이 터미널의 PATH 에 아직 없는 것도 찾는다
+        if (windows) variables["ProgramFiles"]?.let(::folder)?.let { add(it.resolve("nodejs")) }
+    }.filter { it.resolve("node.exe").exists() || it.resolve("bin/node").exists() }
+        .mapNotNull { if (it.name == "nodejs") nodeVersion(it.resolve("node.exe")) else major(it.name) }
+    val current = variables.path.map { it.resolve(executable("node", windows)) }.firstOrNull { it.exists() }?.let(::nodeVersion)
+    return InstalledTools(findJdks(environment, home, system).keys, (nodes + listOfNotNull(current)).toSet())
+}
 
+/** 설치된 JDK 의 주 버전과 폴더. 같은 버전이 여럿이면 `JAVA_HOME`, PATH 의 것이 먼저 */
+internal fun findJdks(
+    environment: Map<String, String> = System.getenv(),
+    home: Path = Path.of(System.getProperty("user.home")),
+    system: OperatingSystem? = OperatingSystem.detect(),
+): Map<Int, Path> {
+    val windows = system == OperatingSystem.WINDOWS
+    val variables = Variables(environment, windows)
     val jdks = buildList {
-        addAll(listOfNotNull(variable("JAVA_HOME")?.let(::folder)))
+        addAll(listOfNotNull(variables["JAVA_HOME"]?.let(::folder)))
         // 링크인 /usr/bin/java 도 실제 위치를 따라간다
-        addAll(path.map { it.resolve(executable("javac", windows)) }.filter { it.exists() }.mapNotNull { it.real().parent?.parent })
+        addAll(variables.path.map { it.resolve(executable("javac", windows)) }.filter { it.exists() }.mapNotNull { it.real().parent?.parent })
         addAll(children(home.resolve(".jdks")) + children(home.resolve(".gradle/jdks")) + children(home.resolve(".sdkman/candidates/java")))
         if (windows) {
-            val programs = listOfNotNull(variable("ProgramFiles")?.let(::folder))
+            val programs = listOfNotNull(variables["ProgramFiles"]?.let(::folder))
             addAll(programs.flatMap { base -> JDK_VENDORS.flatMap { children(base.resolve(it)) } })
         } else {
             addAll(children(Path.of("/usr/lib/jvm")))
         }
     }
-    val nodes = buildList {
-        addAll(children(home.resolve(".nvm/versions/node")))
-        variable("NVM_HOME")?.let(::folder)?.let { addAll(children(it)) }
-        // 방금 설치해 이 터미널의 PATH 에 아직 없는 것도 찾는다
-        if (windows) variable("ProgramFiles")?.let(::folder)?.let { add(it.resolve("nodejs")) }
-    }.filter { it.resolve("node.exe").exists() || it.resolve("bin/node").exists() }
-        .mapNotNull { if (it.name == "nodejs") nodeVersion(it.resolve("node.exe")) else major(it.name) }
-    val current = path.map { it.resolve(executable("node", windows)) }.firstOrNull { it.exists() }?.let(::nodeVersion)
-    return InstalledTools(jdks.distinct().mapNotNull { jdkVersion(it, windows) }.toSet(), (nodes + listOfNotNull(current)).toSet())
+    return jdks.distinct().asReversed().mapNotNull { folder -> jdkVersion(folder, windows)?.let { it to folder } }.toMap()
+}
+
+private class Variables(private val values: Map<String, String>, private val windows: Boolean) {
+    /** Windows 의 환경 변수 이름은 대소문자를 구분하지 않는다 */
+    operator fun get(name: String) = values.entries.firstOrNull { it.key.equals(name, ignoreCase = windows) }?.value?.takeIf { it.isNotBlank() }
+
+    val path get() = get("PATH").orEmpty().split(File.pathSeparatorChar).mapNotNull(::folder)
 }
 
 private val JDK_VENDORS = listOf("Java", "Eclipse Adoptium", "Microsoft", "Amazon Corretto", "Zulu", "BellSoft")
