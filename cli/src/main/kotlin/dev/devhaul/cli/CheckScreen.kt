@@ -17,9 +17,16 @@ import java.nio.file.Path
  * - 색은 터미널에서만 나온다. 색이 없어도 알아보게 심각한 정도마다 기호가 다르다
  * - 상자를 그리지 않는다. 한국어 Windows 의 터미널은 선을 두 칸으로 그려 어긋난다
  *
+ * @param window 터미널의 너비. 터미널이 아니면 null 이고 줄을 바꾸지 않는다
  * @param all 줄이지 않고 모두 보여 줄지. 위험한 것은 이 값과 관계없이 줄이지 않는다
  */
-internal class CheckScreen(private val text: Messages, private val report: Report, private val all: Boolean, charset: Charset) {
+internal class CheckScreen(
+    private val text: Messages,
+    private val report: Report,
+    private val all: Boolean,
+    charset: Charset,
+    private val window: Int? = null,
+) {
     private val marks = marksFor(charset)
 
     private class Line(val severity: Severity, val title: String, val detail: String)
@@ -48,7 +55,7 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
             dangerous.forEach { add(render(it, width)) }
             if (plain.isNotEmpty()) add(renderPlain(plain))
             shown.forEach { add(render(it, width)) }
-            if (shown.size < cautious.size) add("${mark(Severity.CAUTION)} ${text.moreCautions(cautious.size - shown.size)}")
+            if (shown.size < cautious.size) add("${mark(Severity.CAUTION)} " + fold(text.moreCautions(cautious.size - shown.size), indent = 2).joinToString("\n  "))
             docker?.let { add(render(it, width)) }
             failures()?.let(::add)
             add(footer())
@@ -60,14 +67,14 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
     private fun header(): String {
         val kinds = findings.map { it.kind } + dockerFindings.map { it.kind }
         val repositories = report.checkup.repositories.size
-        if (report.nothingFound && kinds.isEmpty()) return text.nothingFound
+        if (report.nothingFound && kinds.isEmpty()) return paragraph(text.nothingFound)
         if (kinds.isEmpty()) return bold(text.noLosses(repositories))
         val counts = listOf(Severity.DANGER, Severity.CAUTION)
             .map { severity -> severity to kinds.count { it.severity == severity } }
             .filter { it.second > 0 }
             .joinToString("   ") { (severity, count) -> "${mark(severity)} ${text.label(severity)} $count" }
         val title = bold(text.losses) + "\n\n  $counts   " + gray(text.checked(repositories))
-        return if (report.nothingFound) "$title\n\n${text.nothingFound}" else title
+        return if (report.nothingFound) "$title\n\n${paragraph(text.nothingFound)}" else title
     }
 
     /** [2] 저장소나 프로젝트 하나. 같은 종류의 비밀 파일은 한 줄로 합친다 */
@@ -89,9 +96,21 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
     )
 
     private fun render(section: Section, width: Int) = section.lines.joinToString("\n", bold(section.name) + "\n") {
-        val detail = if (it.detail.isEmpty()) "" else " ".repeat(width - cellWidth(it.title) + 2) + gray(printable(it.detail))
-        "  ${mark(it.severity)} ${it.title}$detail"
+        "  ${mark(it.severity)} ${it.title}" + detail(it.detail, used = 4 + cellWidth(it.title), column = width + 6)
     }
+
+    /** 제목 뒤에 붙는 내용. 줄이 바뀌면 같은 칸에서 시작하고, 자리가 좁으면 다음 줄로 내린다 */
+    private fun detail(detail: String, used: Int, column: Int): String {
+        if (detail.isEmpty()) return ""
+        val below = window != null && window - column < minOf(MIN_DETAIL, cellWidth(detail))
+        val indent = if (below) DETAIL_INDENT else column
+        val lines = fold(printable(detail), indent).map { gray(it) }
+        return (if (below) "\n" + " ".repeat(indent) else " ".repeat(column - used)) + lines.joinToString("\n" + " ".repeat(indent))
+    }
+
+    private fun fold(text: String, indent: Int = 0) = foldWords(text, window?.let { (it - indent).coerceAtLeast(1) })
+
+    private fun paragraph(text: String) = fold(text).joinToString("\n")
 
     /** Git 에 없는 프로젝트. 같은 폴더에 여럿 있으면 폴더 이름을 한 번만 쓴다 */
     private fun renderPlain(projects: Set<Path>): String {
@@ -99,11 +118,14 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
             if (inside.size == 1 || parent == report.root) {
                 inside.map { "  ${mark(Severity.DANGER)} ${displayName(report.root, it)}" }
             } else {
-                listOf("  ${mark(Severity.DANGER)} ${displayName(report.root, parent)}") + wrap(inside.map { displayName(parent, it) }).map { "      $it" }
+                listOf("  ${mark(Severity.DANGER)} ${displayName(report.root, parent)}") +
+                    names(inside.map { displayName(parent, it) }).map { "      $it" }
             }
         }
         return (listOf(bold(text.title(Problem.ProjectWithoutGit)) + " (${projects.size})") + lines).joinToString("\n")
     }
+
+    private fun names(names: List<String>) = if (window == null) wrap(names) else wrap(names, window - DETAIL_INDENT)
 
     /** [3] 조사하지 못한 곳. 안전하다고 오해하지 않게 어디인지 알린다 */
     private fun failures(): String? {
@@ -114,10 +136,11 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
         val shown = if (all) failed else failed.take(MAX_FAILURES)
         val lines = shown.map { (name, problem) ->
             val detail = text.detail(problem)
-            "  ${mark(Severity.UNKNOWN)} $name  " + gray(text.title(problem) + if (detail.isEmpty()) "" else " (${printable(detail)})")
+            val reason = text.title(problem) + if (detail.isEmpty()) "" else " ($detail)"
+            "  ${mark(Severity.UNKNOWN)} $name" + detail(reason, used = 4 + cellWidth(name), column = 6 + cellWidth(name))
         }
         val more = if (shown.size < failed.size) listOf("  " + text.more(failed.size - shown.size)) else emptyList()
-        return (listOf(bold(text.failures(failed.size))) + lines + more).joinToString("\n")
+        return (fold(text.failures(failed.size)).map { bold(it) } + lines + more).joinToString("\n")
     }
 
     /** [4] 다음에 할 일, 문제마다 알아 둘 것, 조사하지 않은 곳 */
@@ -129,8 +152,8 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
             val skipped = report.checkup.skipped.map { displayName(report.root, it) }
             if (skipped.isNotEmpty()) add(text.skipped(if (all) skipped.joinToString() else shorten(skipped, text::more)))
             addAll(text.limits)
-        }.joinToString("\n") { gray(it) }
-        return if (kinds.isEmpty()) notes else "${text.nextStep}\n\n$notes"
+        }.flatMap { fold(it) }.joinToString("\n") { gray(it) }
+        return if (kinds.isEmpty()) notes else "${paragraph(text.nextStep)}\n\n$notes"
     }
 
     private fun owner(finding: Finding) = owners.firstOrNull { finding.path.startsWith(it) } ?: finding.path
@@ -144,6 +167,10 @@ internal class CheckScreen(private val text: Messages, private val report: Repor
     private companion object {
         const val MAX_CAUTIOUS = 10
         const val MAX_FAILURES = 10
+
+        /** 내용에 이만큼도 못 쓰면 다음 줄로 내린다 */
+        const val MIN_DETAIL = 24
+        const val DETAIL_INDENT = 6
     }
 }
 

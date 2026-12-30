@@ -46,13 +46,21 @@ class Check(
             Report(root, checkup, inspection.join())
         }
         val report = if (redact) Redactor().redact(found) else found
-        echo(if (json) renderJson(report, devhaulVersion()) else CheckScreen(text, report, all, charset).render())
+        echo(if (json) renderJson(report, devhaulVersion()) else CheckScreen(text, report, all, charset, windowWidth()).render())
         if (report.nothingFound || !report.complete) throw ProgramResult(1)
     }
 
+    /** 터미널의 너비. 파일이나 다른 프로그램으로 넘길 때는 줄을 바꾸지 않게 null */
+    private fun windowWidth(): Int? {
+        if (!terminal.terminalInfo.outputInteractive) return null
+        terminal.updateSize()
+        // 기호를 두 칸으로 그리는 터미널이 있어 조금 남긴다
+        return (terminal.size.width - 2).takeIf { it > 0 }
+    }
 }
 
-private const val LINE_WIDTH = 90
+/** 네 칸 들여 써도 가장 흔한 80칸 창에 들어간다 */
+private const val LINE_WIDTH = 76
 
 /** [1] 이름을 쉼표로 이어 쓰고 길면 줄을 바꾼다. 이름 중간에서는 바꾸지 않는다 */
 internal fun wrap(names: List<String>, width: Int = LINE_WIDTH): List<String> =
@@ -60,12 +68,25 @@ internal fun wrap(names: List<String>, width: Int = LINE_WIDTH): List<String> =
         val last = lines.lastOrNull()
         when {
             last == null -> listOf(name)
-            last.length + name.length + 2 > width -> lines.dropLast(1) + "$last," + name
+            cellWidth(last) + cellWidth(name) + 3 > width -> lines.dropLast(1) + "$last," + name
             else -> lines.dropLast(1) + "$last, $name"
         }
     }
 
-/** [2] 조사한 폴더 기준의 이름. 파일 이름의 제어 문자는 터미널을 조작할 수 있어 바꾼다 */
+/** [2] 문장을 단어 사이에서 나눈다. 너비보다 긴 단어는 그대로 둔다 */
+internal fun foldWords(text: String, width: Int?): List<String> {
+    if (width == null) return listOf(text)
+    return text.split(' ').fold(emptyList()) { lines, word ->
+        val last = lines.lastOrNull()
+        when {
+            last == null -> listOf(word)
+            cellWidth(last) + cellWidth(word) + 1 > width -> lines.dropLast(1) + last.trimEnd() + word
+            else -> lines.dropLast(1) + "$last $word"
+        }
+    }
+}
+
+/** [3] 조사한 폴더 기준의 이름. 파일 이름의 제어 문자는 터미널을 조작할 수 있어 바꾼다 */
 internal fun displayName(root: Path, path: Path): String {
     val name = if (path == root) root.name.ifEmpty { root.pathString } else path.relativeTo(root).pathString
     return printable(name)

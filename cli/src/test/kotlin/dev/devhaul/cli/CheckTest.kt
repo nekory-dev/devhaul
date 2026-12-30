@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CheckTest {
     @TempDir
@@ -146,6 +147,38 @@ class CheckTest {
     fun `모은 이름이 길면 이름 사이에서 줄을 바꾼다`() {
         assertEquals(listOf("aaaa, bbbb,", "cccc"), wrap(listOf("aaaa", "bbbb", "cccc"), width = 12))
         assertEquals(listOf("long-name,", "b"), wrap(listOf("long-name", "b"), width = 5))
+    }
+
+    @Test
+    fun `창이 좁으면 이름과 단어 사이에서 줄을 바꾼다`() {
+        val names = List(12) { "project-%02d".format(it) }
+        val shop = root.resolve("쇼핑")
+        val report = Report(
+            root,
+            Checkup(
+                listOf(shop),
+                names.map { root.resolve("old/$it") },
+                names.map { Finding(root.resolve("old/$it"), Problem.ProjectWithoutGit) } +
+                    Finding(shop, Problem.IgnoredFiles(listOf("메모/", "data/", "docker-compose.dev.yml", "notes/"))) +
+                    Finding(root.resolve("broken"), Problem.CheckFailed(FailureReason.GIT_FAILED, "cause of the failure")),
+            ),
+            noDocker,
+        )
+        for (window in listOf(40, 60, 88)) {
+            val screen = CheckScreen(Korean, report, all = false, Charsets.UTF_8, window).render().replace(Regex("\u001b\\[[0-9;]*m"), "")
+            screen.lines().forEach { assertTrue(cellWidth(it) <= window, "$window: $it") }
+            (names + "docker-compose.dev.yml").forEach { assertContains(screen, it) }
+        }
+        val plain = CheckScreen(Korean, report, all = false, Charsets.UTF_8).render()
+        assertEquals(1, plain.lines().count { "아직 조사하지 않는 것" in it && "bare 저장소" in it })
+    }
+
+    @Test
+    fun `단어 사이에서만 나눈다`() {
+        assertEquals(listOf("한글 ab", "cd"), foldWords("한글 ab cd", 8))
+        assertEquals(listOf("a", "long-word", "b"), foldWords("a long-word b", 4))
+        assertEquals(listOf("a  b"), foldWords("a  b", 10))
+        assertEquals(listOf("a b"), foldWords("a b", null))
     }
 
     @Test
