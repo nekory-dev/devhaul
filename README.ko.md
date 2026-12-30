@@ -127,3 +127,5 @@ JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에�
 ## 라이선스
 
 Copyright 2026 nekory-dev. [Apache License 2.0](LICENSE) 을 따른다.
+
+배포본에는 [다른 사람들이 만든 소프트웨어](THIRD-PARTY.md)도 들어 있다. 릴리즈하는 법은 [docs/RELEASING.md](docs/RELEASING.md) 에 있다.

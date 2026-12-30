@@ -1,0 +1,42 @@
+name: Something went wrong
+description: An error, a wrong result, or a project that did not arrive as it was
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어로 쓰셔도 됩니다. You can write in English or Korean.
+
+        **Never attach a `.haul` file, a `.env` file or a password.** Issues are public.
+  - type: dropdown
+    id: command
+    attributes:
+      label: Which command?
+      options: [check, pack, unpack, tools, verify, installing devhaul itself]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `devhaul --version`
+      placeholder: devhaul 0.1.0 (Windows)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and terminal
+      description: If you moved a project, write both computers
+      placeholder: Windows 11, PowerShell 5.1 → Ubuntu 24.04
+  - type: textarea
+    id: output
+    attributes:
+      label: What devhaul printed
+      description: Replace real names and paths. `check` can do that for you with `--redact`.
+      render: text

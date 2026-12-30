@@ -154,7 +154,7 @@ devhaul check --json ~/projects     # for other programs
 
 ## Found a bug?
 
-Please [open an issue](https://github.com/nekory-dev/devhaul/issues) with your operating system and the output of `devhaul check --redact`. It is just as useful to hear about something devhaul missed, or something it did not need to tell you.
+Please [open an issue](https://github.com/nekory-dev/devhaul/issues/new/choose). The forms ask for what is needed, such as the output of `devhaul check --redact`. Report security problems [privately](SECURITY.md). It is just as useful to hear about something devhaul missed, or something it did not need to tell you.
 
 ## Development
 
@@ -174,3 +174,5 @@ To add a language, implement `Messages` in `cli/` and register it in `messagesFo
 ## License
 
 Copyright 2026 nekory-dev. Licensed under the [Apache License 2.0](LICENSE).
+
+The downloads also contain [software by others](THIRD-PARTY.md).

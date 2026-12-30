@@ -1,0 +1,35 @@
+name: Tell how it went
+description: You tried devhaul. Did it find anything you had forgotten?
+body:
+  - type: markdown
+    attributes:
+      value: "한국어로 쓰셔도 됩니다. You can write in English or Korean. Short answers help too, also when devhaul was of no use to you."
+  - type: dropdown
+    id: found
+    attributes:
+      label: Did it find something you did not know about, or had forgotten?
+      options:
+        - Yes, and losing it would have hurt
+        - Yes, but it did not matter
+        - No
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What was it?
+      description: Only the kind of thing, such as "commits I never pushed". No real names.
+  - type: dropdown
+    id: moved
+    attributes:
+      label: Did you move projects with it?
+      options:
+        - Yes, and they run on the new computer
+        - Yes, but something did not work
+        - No, I only looked
+    validations:
+      required: true
+  - type: textarea
+    id: hard
+    attributes:
+      label: What was confusing, or stopped you?

@@ -1,0 +1,36 @@
+name: It missed something, or told me something useless
+description: devhaul check did not find what you would have lost, or listed what you did not need
+body:
+  - type: markdown
+    attributes:
+      value: "한국어로 쓰셔도 됩니다. You can write in English or Korean."
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - It missed something I would have lost
+        - It listed something I did not need to know
+        - I did not understand what it told me
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What was it, and where was it stored?
+      description: "For example: a SQLite file ignored by Git, next to the project. Please leave out real names and secrets."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `devhaul --version`
+      placeholder: devhaul 0.1.0 (Windows)
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of `devhaul check --redact`
+      description: "`--redact` hides folder, branch and container names. Read it once before you post it: issues are public."
+      render: text
