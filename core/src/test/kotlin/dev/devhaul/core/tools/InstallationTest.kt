@@ -88,6 +88,21 @@ class InstallationTest {
     }
 
     @Test
+    fun `Homebrew 는 있던 것을 새 버전으로 바꾸지 않는다`() {
+        val brew = Homebrew { command ->
+            when {
+                "--cask" in command -> "temurin@11\ntemurin@17\ntemurin@21 ✔\n"
+                "search" in command -> "node@20\nnode@24\n"
+                else -> """{"formulae":[{"name":"node","versions":{"stable":"26.1.0","head":null}}]}"""
+            }
+        }
+        val commands = planInstall(missing(Tool.JDK, Exactly(17), Exactly(21)) + missing(Tool.NODE, Exactly(24)), none, brew).commands.map { it.joinToString(" ") }
+        val safe = "env HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install"
+        assertEquals(listOf("$safe --cask temurin@17 temurin@21", "$safe --formula node@24", "brew link node@24"), commands)
+        assertEquals("$safe --formula node", planInstall(missing(Tool.NODE, Unknown), none, brew).commands.single().joinToString(" "))
+    }
+
+    @Test
     fun `앞의 명령이 실패하면 뒤의 명령을 실행하지 않는다`() {
         val ran = mutableListOf<String>()
         val plan = InstallPlan(emptyList(), listOf(listOf("a"), listOf("b")), emptyList())

@@ -1,5 +1,6 @@
 package dev.devhaul.core.pack
 
+import dev.devhaul.core.OperatingSystem
 import dev.devhaul.core.git.FakeRepository
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.EnabledOnOs
@@ -9,14 +10,17 @@ import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import java.text.Normalizer
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createDirectory
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.createSymbolicLinkPointingTo
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
+import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.moveTo
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.relativeTo
@@ -154,6 +158,30 @@ class PackBundleTest {
     }
 
     // Windows 에서는 관리자 권한이 있어야 링크를 만들 수 있다
+    @Test
+    fun `macOS 의 풀린 한글 이름을 Git 에 적힌 이름으로 묶는다`() {
+        val name = "한글.txt"
+        val apart = Normalizer.normalize(name, Normalizer.Form.NFD)
+        val repository = repository("app")
+        repository.path.resolve(name).writeText("a")
+        repository.git("add", ".")
+        // macOS 의 디스크처럼 이름을 자모로 푼다. 다른 이름을 거쳐야 macOS 에서도 바뀐다
+        repository.path.resolve(name).moveTo(repository.path.resolve("t")).moveTo(repository.path.resolve(apart))
+        repository.path.resolve(Normalizer.normalize("새 폴더", Normalizer.Form.NFD)).createDirectories()
+
+        val plan = planPack(root, OperatingSystem.MACOS)
+        val file = plan.files.single { it.path.extension == "txt" }
+        assertEquals(false, file.executable)
+        pack(plan)
+        val manifest = verifyBundle(usb.resolve("a.haul"), password)
+        assertTrue("app/$name" in manifest.files.map { it.path })
+        assertTrue("app/새 폴더" in manifest.emptyFolders)
+        // 다른 운영체제에서는 두 이름이 서로 다른 파일이다
+        if (OperatingSystem.detect() != OperatingSystem.MACOS) {
+            assertEquals(null, planPack(root, OperatingSystem.LINUX).files.single { it.path.extension == "txt" }.executable)
+        }
+    }
+
     @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `링크는 따라가지 않고 가리키는 곳만 적는다`() {

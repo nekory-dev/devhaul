@@ -110,6 +110,14 @@ class ToolsTest {
     }
 
     @Test
+    fun `macOS 의 JDK 위치에서 찾는다`() {
+        val jdk = "home/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home"
+        write("$jdk/release", "JAVA_VERSION=\"21.0.2\"")
+        write("$jdk/bin/javac")
+        assertContains(findInstalledTools(emptyMap(), root.resolve("home"), OperatingSystem.MACOS).jdk, 21)
+    }
+
+    @Test
     fun `시험을 돌리는 JDK 를 찾는다`() {
         assertContains(findInstalledTools(mapOf("JAVA_HOME" to System.getProperty("java.home"))).jdk, Runtime.version().feature())
     }

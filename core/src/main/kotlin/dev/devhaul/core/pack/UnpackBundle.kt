@@ -108,13 +108,15 @@ fun openBundle(bundle: Path, password: String): BundleContents {
 fun planRestore(contents: BundleContents, target: Path, system: OperatingSystem? = OperatingSystem.detect()): RestorePlan {
     val problems = mutableListOf<RestoreProblem>()
     val caseSensitive = system == OperatingSystem.LINUX
+    // macOS 는 합친 글자와 자모로 풀린 글자도 같은 이름으로 본다
+    fun same(path: String) = (if (system == OperatingSystem.MACOS) composed(path) else path).lowercase()
     val used = HashSet<String>()
     val projects = contents.projects.filter { project ->
         val kind = when {
             system == OperatingSystem.WINDOWS && !isWindowsName(project.name) -> RestoreProblemKind.NAME
             resolve(target, project.name).exists(LinkOption.NOFOLLOW_LINKS) -> RestoreProblemKind.EXISTS
             staging(target, project.name).exists(LinkOption.NOFOLLOW_LINKS) -> RestoreProblemKind.LEFTOVER
-            !caseSensitive && !used.add(project.name.lowercase()) -> RestoreProblemKind.CASE
+            !caseSensitive && !used.add(same(project.name)) -> RestoreProblemKind.CASE
             else -> null
         }
         if (kind != null) problems.add(RestoreProblem(project.name, kind))
@@ -122,10 +124,10 @@ fun planRestore(contents: BundleContents, target: Path, system: OperatingSystem?
     }
 
     val entries = contents.manifest.files.filter { file -> projects.any { isInside(file.path, it.name) } }
-    val folders = if (caseSensitive) emptySet() else entries.flatMapTo(HashSet()) { parents(it.path.lowercase()) }
+    val folders = if (caseSensitive) emptySet() else entries.flatMapTo(HashSet()) { parents(same(it.path)) }
     val names = HashSet<String>()
     val files = entries.filter { file ->
-        val key = file.path.lowercase()
+        val key = same(file.path)
         val kind = when {
             system == OperatingSystem.WINDOWS && !isWindowsName(file.path) -> RestoreProblemKind.NAME
             !caseSensitive && (key in folders || !names.add(key)) -> RestoreProblemKind.CASE

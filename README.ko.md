@@ -20,7 +20,7 @@ Java 는 필요 없다. Git 은 설치되어 있어야 한다. 아직 공개한 
 
 - Windows x64: `devhaul-<버전>-windows-x64.zip` 을 풀고 `devhaul\devhaul.exe` 를 터미널에서 실행한다. 서명하지 않아서 처음 실행할 때 Windows 가 경고할 수 있다.
 - Linux x64: `tar xzf devhaul-<버전>-linux-x64.tar.gz` 로 풀고 `devhaul/bin/devhaul` 을 실행한다. 언어 설정이 UTF-8 이 아니면 `export LC_ALL=C.UTF-8` 을 먼저 실행한다.
-- macOS: 아직 지원하지 않는다.
+- macOS (Apple 실리콘): `tar xzf devhaul-<버전>-macos-arm64.tar.gz` 로 풀고 터미널에서 `devhaul.app/Contents/MacOS/devhaul` 을 실행한다. Apple 의 서명이 없어서 내려받은 파일을 macOS 가 막으면 `xattr -dr com.apple.quarantine devhaul.app` 을 먼저 실행한다.
 
 ## 사용
 
@@ -78,9 +78,9 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 계획을 보여
 - `Gradle 이 받음` 은 Gradle 이 JDK 를 알아서 내려받게 설정한 프로젝트이다.
 - `--install` 을 붙이지 않으면 아무것도 설치하지 않는다.
 
-`devhaul tools --install ~/projects` 는 없는 버전을 Windows 는 `winget`, Ubuntu 와 Debian 은 `apt` 로 설치한다. 실행할 명령을 그대로 보여 주고 먼저 묻는다. `unpack` 도 복원한 뒤에 묻는다.
+`devhaul tools --install ~/projects` 는 없는 버전을 Windows 는 `winget`, macOS 는 Homebrew, Ubuntu 와 Debian 은 `apt` 로 설치한다. 실행할 명령을 그대로 보여 주고 먼저 묻는다. `unpack` 도 복원한 뒤에 묻는다.
 
-- 이미 있는 JDK 와 Node.js 를 지우거나 새 버전으로 바꾸지 않고, 기본 `java` 도 그대로 둔다.
+- 이미 있는 JDK 와 Node.js 를 지우거나 새 버전으로 바꾸지 않고, 기본 `java` 도 그대로 둔다. macOS 는 `JAVA_HOME` 이 없으면 가장 높은 버전을 쓰므로, 유지하려면 `JAVA_HOME` 을 정해 둔다.
 - 다른 버전의 Node.js 가 이미 있으면 더 설치하지 않는다. nvm 이나 fnm 같은 버전 관리 도구를 쓴다.
 - `winget` 설치는 아직 실제 컴퓨터에서 확인하지 않았다.
 
@@ -116,12 +116,13 @@ JDK 25 가 필요하다. Gradle 은 따로 설치하지 않는다. Windows 에�
 | `cli/` | 명령줄 화면 |
 | `gradle/libs.versions.toml` | 라이브러리 버전 |
 | `.github/workflows/ci.yml` | Windows 와 Ubuntu 자동 시험 |
+| `.github/workflows/macos.yml` | macOS 시험. 이름에 `macos` 가 든 브랜치를 푸시하거나 직접 실행할 때만 |
 
 | 운영체제 | 시험 |
 |---|---|
 | Windows 11 | 통과 (2026-12-29) |
 | Ubuntu (컨테이너) | 통과 (2026-12-29) |
-| macOS | 미실행 |
+| macOS 15, Apple 실리콘 (GitHub Actions) | 통과 (2026-12-30) |
 
 ## 라이선스
 
