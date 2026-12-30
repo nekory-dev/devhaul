@@ -78,8 +78,7 @@ data class PackPlan(
 /** [1] 폴더 아래의 저장소와 프로젝트를 묶는 계획. 읽기만 함 */
 fun planPack(root: Path): PackPlan {
     val search = searchRepositories(root)
-    val found = (search.repositories + search.projects).sorted()
-    val projects = found.filter { path -> found.none { it != path && path.startsWith(it) } }
+    val projects = search.outermost
     val collector = Collector(search.repositories)
     projects.forEach(collector::collect)
     return PackPlan(

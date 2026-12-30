@@ -20,6 +20,9 @@ import dev.devhaul.core.pack.WrongPasswordException
 import dev.devhaul.core.pack.openBundle
 import dev.devhaul.core.pack.planRestore
 import dev.devhaul.core.pack.restore
+import dev.devhaul.core.tools.InstalledTools
+import dev.devhaul.core.tools.checkTools
+import dev.devhaul.core.tools.findInstalledTools
 import kotlin.io.path.pathString
 
 /**
@@ -27,8 +30,13 @@ import kotlin.io.path.pathString
  * - `--to` 가 없으면 내용만 보여 준다. 있으면 계획을 보여 주고 확인받은 뒤에 쓴다
  * - 복원하지 못한 것이 하나라도 있으면 1 로 끝낸다
  */
-class Unpack(messages: Messages, private val input: UserInput = ConsoleInput) : CliktCommand(name = "unpack") {
+class Unpack(
+    messages: Messages,
+    private val input: UserInput = ConsoleInput,
+    private val inspectTools: () -> InstalledTools = ::findInstalledTools,
+) : CliktCommand(name = "unpack") {
     private val text = messages.unpack
+    private val toolText = messages.tools
 
     private val bundle by argument("bundle").path(mustExist = true, canBeDir = false).help(text.bundleHelp)
     private val to by option("--to", help = text.toHelp).path(canBeFile = false)
@@ -66,6 +74,7 @@ class Unpack(messages: Messages, private val input: UserInput = ConsoleInput) : 
         if (result.problems.isNotEmpty()) echo(buildString { appendProblems(result.problems) })
         val secrets = contents.notes.filter { it.second == NoteKind.SECRET }.map { it.first }
         if (secrets.isNotEmpty()) echo(buildString { appendGroup(text.missingSecrets, secrets) })
+        echo(renderTools(toolText, plan.target, checkTools(plan.projects.map { plan.target.resolve(it.name) }, inspectTools())))
         echo(text.next)
         if (plan.problems.isNotEmpty() || result.problems.isNotEmpty()) throw ProgramResult(1)
     }

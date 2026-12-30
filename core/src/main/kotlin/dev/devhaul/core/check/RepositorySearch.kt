@@ -15,7 +15,17 @@ import kotlin.io.path.name
  * @property projects 저장소에 들어 있지 않은 프로젝트 폴더. 경로 순서
  * @property unreadable 열 수 없어 조사하지 못한 위치
  */
-internal class RepositorySearch(val repositories: List<Path>, val projects: List<Path>, val unreadable: List<Path>)
+internal class RepositorySearch(val repositories: List<Path>, val projects: List<Path>, val unreadable: List<Path>) {
+    /** 다른 저장소나 프로젝트에 들어 있지 않은 것 */
+    val outermost: List<Path>
+        get() {
+            val found = (repositories + projects).sorted()
+            return found.filter { path -> found.none { it != path && path.startsWith(it) } }
+        }
+}
+
+/** 폴더 아래의 저장소와 Git 에 없는 프로젝트 */
+fun findProjects(root: Path): List<Path> = searchRepositories(root).outermost
 
 /**
  * [1] 폴더 아래의 Git 저장소와 Git 에 없는 프로젝트 찾기

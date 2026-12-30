@@ -15,6 +15,7 @@ interface Messages {
     val localeWarning: String
     val pack: PackMessages
     val unpack: UnpackMessages
+    val tools: ToolMessages
 
     val nothingFound: String
     fun noLosses(repositories: Int): String
