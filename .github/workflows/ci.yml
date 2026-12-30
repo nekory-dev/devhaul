@@ -53,6 +53,41 @@ jobs:
           grep -oE '[a-z]+(-[a-z]+){5}' "$RUNNER_TEMP/send.txt" | "$app" receive 127.0.0.1 --to "$RUNNER_TEMP/received" --yes
           wait $!
           cmp "$RUNNER_TEMP/projects/demo/package.json" "$RUNNER_TEMP/received/demo/package.json"
+      # 방금 만든 압축 파일을 릴리즈처럼 놓고 설치, 업데이트, 손상된 파일을 시험한다
+      - name: Prepare a local release for the installers
+        run: |
+          mkdir "$RUNNER_TEMP/release" "$RUNNER_TEMP/damaged"
+          cp cli/build/package/devhaul-* "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          if command -v sha256sum > /dev/null; then sha256sum devhaul-*; else shasum -a 256 devhaul-*; fi > SHA256SUMS
+          cp SHA256SUMS ../damaged
+          for f in devhaul-*; do echo damaged > "../damaged/$f"; done
+      - name: Install with install.ps1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:DEVHAUL_DOWNLOAD_URL = ([Uri]"$env:RUNNER_TEMP\release").AbsoluteUri
+          foreach ($i in 1, 2) { Get-Content -Raw install.ps1 | iex }
+          devhaul --version
+          $entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -like '*\Programs\devhaul' })
+          if ($entries.Count -ne 1) { throw "PATH has $($entries.Count) entries" }
+          $env:DEVHAUL_DOWNLOAD_URL = ([Uri]"$env:RUNNER_TEMP\damaged").AbsoluteUri
+          $refused = $false
+          try { Get-Content -Raw install.ps1 | iex } catch { $refused = "$_" -like '*SHA-256*' }
+          if (-not $refused) { throw 'A damaged file was installed' }
+          devhaul --version
+      - name: Install with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          export HOME="$RUNNER_TEMP/new home" PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+          mkdir "$HOME"
+          export DEVHAUL_DOWNLOAD_URL="file://$RUNNER_TEMP/release"
+          for i in 1 2; do SHELL=/bin/zsh sh < install.sh; done
+          test "$(grep -c '# devhaul' "$HOME/.zshrc")" = 1
+          "$HOME/.local/bin/devhaul" --version
+          if DEVHAUL_DOWNLOAD_URL="file://$RUNNER_TEMP/damaged" sh < install.sh; then exit 1; fi
+          "$HOME/.local/bin/devhaul" --version
       # 압축을 푼 앱의 서명과, 자모로 풀린 한글 이름을 확인한다
       - name: Move a project with Korean names on macOS
         if: runner.os == 'macOS'

@@ -96,7 +96,26 @@ Without a folder, a command uses the current one. `devhaul <command> --help` exp
 
 ## Install
 
-**[Download the latest release](https://github.com/nekory-dev/devhaul/releases/latest)** for your system. It brings its own Java, so you need only Git.
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.ps1 | iex
+```
+
+**Linux, macOS**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nekory-dev/devhaul/main/install.sh | sh
+```
+
+Run the same line again to update. It downloads the [latest release](https://github.com/nekory-dev/devhaul/releases/latest), compares its checksum, installs it for your user without administrator rights, and adds it to your `PATH`. You can read [install.ps1](install.ps1) and [install.sh](install.sh) first. devhaul brings its own Java, so you need only Git.
+
+Then `devhaul` tells you that it is installed, and `devhaul --version` which version.
+
+<details>
+<summary>Install without a script</summary>
+
+Download the file for your system from the [latest release](https://github.com/nekory-dev/devhaul/releases/latest). `SHA256SUMS` lists the checksums. To type just `devhaul`, add the folder of the program to your `PATH`.
 
 | System | Run it | Notes |
 |---|---|---|
@@ -104,7 +123,15 @@ Without a folder, a command uses the current one. `devhaul <command> --help` exp
 | Linux x64 | `tar xzf devhaul-*.tar.gz`, then run `devhaul/bin/devhaul` | If your locale is not UTF-8, run `export LC_ALL=C.UTF-8` first |
 | macOS (Apple silicon) | `tar xzf devhaul-*.tar.gz`, then run `devhaul.app/Contents/MacOS/devhaul` in a terminal | Not signed by Apple. If macOS blocks a downloaded copy, run `xattr -dr com.apple.quarantine devhaul.app` first |
 
-To type just `devhaul`, add the folder of the program to your `PATH`. Then `devhaul` tells you that it is installed, and `devhaul --version` which version. `SHA256SUMS` on the release page lists the checksums.
+</details>
+
+<details>
+<summary>Uninstall</summary>
+
+- **Windows:** delete `%LOCALAPPDATA%\Programs\devhaul` and remove it from `Path` in "Edit environment variables for your account".
+- **Linux, macOS:** `rm -r ~/.local/share/devhaul ~/.local/bin/devhaul`. If the installer added a `# devhaul` line to your shell settings, remove it too.
+
+</details>
 
 <details>
 <summary>Build it yourself</summary>
