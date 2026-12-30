@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 328" width="880" height="328" role="img" aria-labelledby="title">
+  <title id="title">devhaul check lists nine things that exist only on this computer</title>
+  <rect width="880" height="328" rx="10" fill="#0f1b1e"/>
+  <path d="M0 40V10A10 10 0 0 1 10 0H870A10 10 0 0 1 880 10V40Z" fill="#1a2b2f"/>
+  <circle cx="22" cy="20" r="6" fill="#3d5358"/>
+  <circle cx="42" cy="20" r="6" fill="#3d5358"/>
+  <circle cx="62" cy="20" r="6" fill="#3d5358"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#dbe7e8" xml:space="preserve">
+    <text x="24" y="72" fill="#4fd1c5" style="white-space:pre">&gt; devhaul check projects</text>
+    <text x="24" y="94" style="white-space:pre">You would lose 9 things if you gave up this computer now (checked 3 repositories)</text>
+    <text x="24" y="138" style="white-space:pre">[DANGER]  blog           uncommitted changes (1 modified, 1 untracked)</text>
+    <text x="24" y="160" style="white-space:pre">[DANGER]  blog           1 stash</text>
+    <text x="24" y="182" style="white-space:pre">[DANGER]  shop-api       2 unpushed commits (feature/payment)</text>
+    <text x="24" y="204" style="white-space:pre">[DANGER]  study-board    no remote repository (1 commit)</text>
+    <text x="24" y="226" style="white-space:pre">[DANGER]  project is not in a Git repository (3 places)</text>
+    <text x="24" y="248" style="white-space:pre">    bootcamp-week1, bootcamp-week2, old-homework</text>
+    <text x="24" y="270" style="white-space:pre">[CAUTION] shop-api       ignored by Git: notes/. Keep what you cannot recreate</text>
+    <text x="24" y="292" style="white-space:pre">[CAUTION] shop-api\.env  settings file not in Git</text>
+  </g>
+</svg>
