@@ -73,8 +73,8 @@ devhaul verify ~/projects
 같은 네트워크가 아니거나 옛 컴퓨터를 먼저 보내야 하면 파일로 옮긴다.
 
 ```bash
-devhaul pack ~/projects --to /media/usb                       # 옛 컴퓨터
-devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
+devhaul pack ~/projects                       # 옛 컴퓨터: 무엇을 묶고 어디에 저장할지 묻는다
+devhaul unpack devhaul-2026-01-02-0304.haul   # 새 컴퓨터: 어디에 복원할지 묻는다
 ```
 
 `pack` 과 `send` 는 목록을 보여 주고, 화살표와 스페이스로 프로젝트를 고르게 한다. `.env` 와 키는 거기서 고르거나 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
@@ -85,9 +85,9 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 |---|---|---|---|
 | 어디서나 | `devhaul` | 설치되어 있는지와 다음에 할 일을 보여 준다 | `--version` 은 설치된 버전, `--help` 는 모든 명령 |
 | 옛 컴퓨터 | `devhaul check [폴더]` | 잃을 것을 찾는다. 읽기만 한다 | `--all`, `--json`, `--redact` |
-| | `devhaul pack [폴더]` | 암호화한 파일 하나로 묶는다. `--to` 가 없으면 미리보기 | `--to`, `--secret`, `--with-secrets`, `--yes` |
+| | `devhaul pack [폴더]` | 암호화한 파일 하나로 묶는다 | `--to`, `--preview`, `--secret`, `--with-secrets`, `--yes` |
 | | `devhaul send [폴더]` | 같은 네트워크의 컴퓨터로 보낸다 | `--secret`, `--with-secrets`, `--yes` |
-| 새 컴퓨터 | `devhaul unpack <파일>` | 묶음을 확인하고 복원한다. `--to` 가 없으면 내용만 보여 준다 | `--to`, `--yes` |
+| 새 컴퓨터 | `devhaul unpack <파일>` | 묶음을 확인하고 복원한다 | `--to`, `--preview`, `--yes` |
 | | `devhaul receive <주소>` | `send` 가 보내는 것을 받아 복원한다 | `--to`, `--yes` |
 | | `devhaul tools [폴더]` | 필요한 JDK 와 Node.js 를 보여 준다 | `--install`, `--yes` |
 | | `devhaul verify [폴더]` | 빌드, 시험, 앱 기동을 해 본다 | `--yes`, `--start` |

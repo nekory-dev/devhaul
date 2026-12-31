@@ -14,7 +14,8 @@ import java.nio.charset.Charset
 
 /**
  * 묶음을 확인하고 복원한다.
- * - `--to` 가 없으면 내용만 보여 준다. 있으면 계획을 보여 주고 확인받은 뒤에 쓴다
+ * - 복원할 폴더를 `--to` 로 받지 않았으면 묻는다. `--preview` 이거나 물을 수 없으면 내용만 보여 준다
+ * - 계획을 보여 주고 확인받은 뒤에 쓴다
  * - 복원하지 못한 것이 하나라도 있으면 1 로 끝낸다
  */
 class Unpack(
@@ -28,15 +29,16 @@ class Unpack(
 
     private val bundle by argument("bundle").path(mustExist = true, canBeDir = false).help(text.bundleHelp)
     private val to by option("--to", help = text.toHelp).path(canBeFile = false)
+    private val preview by option("--preview", help = text.previewHelp).flag()
     private val yes by option("--yes", help = text.yesHelp).flag()
 
     override fun help(context: Context) = text.help
 
     override fun run() {
-        val folder = to
-        if (folder != null && !yes && !input.interactive) stop(text.confirmNeeded)
+        val previewOnly = preview || to == null && !input.interactive
+        if (!previewOnly && !yes && !input.interactive) stop(text.confirmNeeded)
         val contents = open()
-        if (folder == null) echo(text.preview) else restorer.restoreInto(contents, folder, yes)
+        if (previewOnly) echo(text.preview) else restorer.restoreInto(contents, to ?: restorer.askFolder(), yes)
     }
 
     /** [1] 묶음 열기. 비밀번호가 틀리면 다시 묻고, 그냥 Enter 를 누르면 그만둠 */

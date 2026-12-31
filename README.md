@@ -73,8 +73,8 @@ devhaul verify ~/projects
 Not on the same network, or the old computer has to go first? Carry a file instead:
 
 ```bash
-devhaul pack ~/projects --to /media/usb                       # old computer
-devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
+devhaul pack ~/projects                       # old computer: asks what to pack and where to save it
+devhaul unpack devhaul-2026-01-02-0304.haul   # new computer: asks where to restore it
 ```
 
 `pack` and `send` show a list where you choose projects with the arrow keys and Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
@@ -85,9 +85,9 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 |---|---|---|---|
 | Any | `devhaul` | Shows that devhaul is installed and what to do next | `--version` shows the installed version, `--help` all commands |
 | Old computer | `devhaul check [folder]` | Finds what you would lose. Only reads | `--all`, `--json`, `--redact` |
-| | `devhaul pack [folder]` | Packs your projects into one encrypted file. Without `--to`, only a preview | `--to`, `--secret`, `--with-secrets`, `--yes` |
+| | `devhaul pack [folder]` | Packs your projects into one encrypted file | `--to`, `--preview`, `--secret`, `--with-secrets`, `--yes` |
 | | `devhaul send [folder]` | Sends your projects to a computer on the same network | `--secret`, `--with-secrets`, `--yes` |
-| New computer | `devhaul unpack <file>` | Checks a packed file and restores it. Without `--to`, only shows what is inside | `--to`, `--yes` |
+| New computer | `devhaul unpack <file>` | Checks a packed file and restores it | `--to`, `--preview`, `--yes` |
 | | `devhaul receive <address>` | Receives what `send` offers and restores it | `--to`, `--yes` |
 | | `devhaul tools [folder]` | Shows which JDK and Node.js your projects need | `--install`, `--yes` |
 | | `devhaul verify [folder]` | Builds, tests and starts your projects | `--yes`, `--start` |

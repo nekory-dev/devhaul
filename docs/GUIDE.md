@@ -36,12 +36,12 @@ You can run it on your home folder. App data (`AppData`, `~/Library`, `~/.cache`
 `devhaul pack` puts your repositories (including `.git`, uncommitted changes and ignored notes) and projects without Git into one encrypted file.
 
 ```bash
-devhaul pack ~/projects                                  # preview, writes nothing
-devhaul pack ~/projects --to /media/usb                  # asks for a password, then packs
+devhaul pack ~/projects                                  # asks what to pack, where to save it, and for a password
+devhaul pack ~/projects --preview                        # only shows what would be packed
 devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env files of blog
 ```
 
-- **You choose from a list.** With `--to`, a terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. All projects start selected, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
+- **You choose from a list.** A terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. All projects start selected, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
 - **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you (`--yes` skips the question); keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
 - **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
@@ -68,15 +68,15 @@ devhaul receive 192.168.0.12   # new computer: asks for the code, checks everyth
 ## Restoring
 
 ```bash
-devhaul unpack devhaul-2026-01-02-0304.haul                   # check the bundle and show what is inside
-devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # show the plan, ask, then restore
+devhaul unpack devhaul-2026-01-02-0304.haul             # checks it, asks for a folder, shows the plan, then asks before restoring
+devhaul unpack devhaul-2026-01-02-0304.haul --preview   # only checks it and shows what is inside
 ```
 
 - **All or nothing.** The whole bundle is checked first. If any part is damaged or the password is wrong, nothing is written.
 - **Never overwrites.** A project that already exists in the target folder is skipped as a whole.
 - **Windows and Linux are different.** When a bundle moves between them, devhaul adjusts Git settings that depend on the system. On Linux it also restores executable permissions, and changes Windows line endings back to the committed ones in files you did not edit, so that `git status` shows only your own changes. This needs Git.
 - **Reported, not hidden:** names that Windows does not allow, names that differ only in case, links that cannot be created, and the secret files that were left out when packing.
-- It asks before writing. In scripts, add `--yes`.
+- It asks before writing. In scripts, add `--to` and `--yes`. Without `--to`, a script only gets the preview, and the same goes for `pack`.
 
 ## Tools your projects need
 
