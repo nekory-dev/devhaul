@@ -18,6 +18,7 @@ object Korean : Messages {
         devhaul 이 설치되어 있다.
 
           devhaul check      지금 이 컴퓨터를 반납하면 잃는 것을 찾는다
+          devhaul update     새 버전이 있는지 확인하고, 묻고 나서 업데이트한다
           devhaul --help     모든 명령을 보여 준다
           devhaul --version  설치된 버전을 보여 준다
     """.trimIndent()

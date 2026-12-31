@@ -47,7 +47,7 @@ Backup tools copy what you tell them to. devhaul tells you **what you would forg
 | Step | What it does |
 |---|---|
 | **Diagnose**<br>`check` | Unpushed commits, uncommitted changes, stashes, repositories without a remote, projects without Git, secret files, ignored files you cannot recreate, databases and volumes in Docker |
-| **Pack**<br>`pack` `unpack` | One encrypted file for a USB drive or a cloud folder. Every file is checked by SHA-256. Secret files are left out unless you pick them |
+| **Pack**<br>`pack` `unpack` | Choose projects from a list and get one encrypted file for a USB drive or a cloud folder. Every file is checked by SHA-256. Secret files are left out unless you pick them |
 | **Send**<br>`send` `receive` | Straight to a computer on the same network with a one-time code. No account, no server |
 | **Set up**<br>`tools` | Reads which JDK and Node.js your projects need and installs what is missing through `winget`, Homebrew or `apt`, after asking |
 | **Prove**<br>`verify` | Builds, tests and starts your projects on the new computer, and says what is missing when something fails |
@@ -77,7 +77,11 @@ devhaul pack ~/projects                       # old computer: asks what to pack 
 devhaul unpack devhaul-2026-01-02-0304.haul   # new computer: asks where to restore it
 ```
 
-`pack` and `send` show a list where you choose projects with the arrow keys and Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
+<p align="center">
+  <img src="assets/pack.svg" width="880" alt="The list that devhaul pack shows: five of six projects and one .env file are selected">
+</p>
+
+`pack` and `send` show this list. Move with the arrow keys and select with Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
 ## Commands
 
