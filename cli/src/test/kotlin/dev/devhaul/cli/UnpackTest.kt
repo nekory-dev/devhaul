@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** 비밀번호 계산에 메모리를 많이 써서 하나씩 돌린다 */
 @Execution(ExecutionMode.SAME_THREAD)
@@ -27,9 +28,10 @@ class UnpackTest {
     private val password = "fake test password"
     private val target by lazy { temp.resolve("new") }
 
-    private class Answers(private val password: String?, private val line: String? = null, override val interactive: Boolean = true) : UserInput {
+    private class Answers(password: String?, private val line: String? = null, override val interactive: Boolean = true, then: String? = null) : UserInput {
+        private val passwords = ArrayDeque(listOf(password, then))
         override fun line(prompt: String) = line
-        override fun password(prompt: String) = password
+        override fun password(prompt: String) = passwords.removeFirst()
     }
 
     private fun bundle(): Path {
@@ -80,6 +82,18 @@ class UnpackTest {
         val damaged = unpack(bundle, "--to", target.pathString, "--yes", input = Answers(password))
         assertContains(damaged.output, "손상됐거나")
         assertFalse(target.exists())
+    }
+
+    @Test
+    fun `비밀번호가 틀리면 다시 묻고 맞으면 이어서 복원한다`() {
+        val bundle = bundle()
+        val result = unpack(bundle, "--to", target.pathString, "--yes", input = Answers("wrong password", then = password))
+        assertContains(result.output, "비밀번호가 틀렸거나")
+        assertContains(result.output, "다시 입력한다")
+        assertTrue(target.exists(), result.output)
+        val unattended = unpack(bundle, input = Answers("wrong password", interactive = false, then = password))
+        assertEquals(1, unattended.statusCode)
+        assertFalse("다시 입력한다" in unattended.output)
     }
 
     @Test

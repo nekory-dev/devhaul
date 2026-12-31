@@ -8,6 +8,7 @@ import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
+import dev.devhaul.core.pack.BundleContents
 import dev.devhaul.core.pack.WrongPasswordException
 
 /**
@@ -32,13 +33,22 @@ class Unpack(
     override fun run() {
         val folder = to
         if (folder != null && !yes && !input.interactive) stop(text.confirmNeeded)
-        val password = input.password(text.password) ?: stop(text.cancelled)
-        val contents = try {
-            restorer.open(bundle, password)
-        } catch (e: WrongPasswordException) {
-            stop(text.wrongPassword)
-        }
+        val contents = open()
         if (folder == null) echo(text.preview) else restorer.restoreInto(contents, folder, yes)
+    }
+
+    /** [1] 묶음 열기. 비밀번호가 틀리면 다시 묻고, 그냥 Enter 를 누르면 그만둠 */
+    private fun open(): BundleContents {
+        while (true) {
+            val password = input.password(text.password)
+            if (password.isNullOrEmpty()) stop(text.cancelled)
+            try {
+                return restorer.open(bundle, password)
+            } catch (e: WrongPasswordException) {
+                if (!input.interactive) stop(text.wrongPassword)
+                echo("${text.wrongPassword}\n${text.tryAgain}\n", err = true)
+            }
+        }
     }
 
     private fun stop(message: String): Nothing {

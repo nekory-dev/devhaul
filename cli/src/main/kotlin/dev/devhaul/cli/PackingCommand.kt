@@ -15,13 +15,12 @@ import dev.devhaul.core.pack.DestinationInsideException
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.PackResult
-import dev.devhaul.core.pack.SecretFile
 import dev.devhaul.core.pack.SourceChangedException
 import dev.devhaul.core.pack.packBundle
 import dev.devhaul.core.pack.planPack
 import java.io.IOException
+import java.nio.charset.Charset
 import java.nio.file.Path
-import kotlin.io.path.name
 
 /** 묶기로 고른 것. [picked] 는 목록에서 직접 골랐는지 */
 class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val picked: Boolean = false) {
@@ -34,7 +33,12 @@ class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val 
  * 프로젝트를 골라 묶는 명령의 공통 부분. `pack` 과 `send` 가 함께 쓴다.
  * - 비밀 파일은 사용자가 고른 것만 묶는다
  */
-abstract class PackingCommand(name: String, messages: Messages, protected val input: UserInput) : CliktCommand(name = name) {
+abstract class PackingCommand(
+    name: String,
+    messages: Messages,
+    protected val input: UserInput,
+    private val charset: Charset = System.out.charset(),
+) : CliktCommand(name = name) {
     protected val text = messages.pack
 
     private val directory by argument("folder")
@@ -54,14 +58,15 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
             throw ProgramResult(1)
         }
         val secrets = selectSecrets(root, plan)
-        val list = PickList(root, plan, secrets, text)
+        val list = PickList(root, plan, secrets, text, charset)
         val selection = if (!pick || yes || list.trivial || !input.canPick(terminal)) {
             Selection(root, plan, secrets)
         } else {
             val picked = input.pick(list, terminal) ?: stop(text.cancelled)
             Selection(root, plan.only(picked.projects), picked.secrets, picked = true)
         }
-        echo(render(selection, leftOut = plan.projects - selection.plan.projects.toSet()))
+        val leftOut = plan.projects - selection.plan.projects.toSet()
+        echo(PackScreen(text, selection, leftOut, charset, terminal.windowWidth()).render())
         return selection
     }
 
@@ -118,61 +123,6 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
         return (named + all).map { it.path }.toSet()
     }
 
-    /** [5] 묶을 것과 뺄 것. 뺀 것은 이유와 함께 보여 준다 */
-    private fun render(selection: Selection, leftOut: List<Path>): String = buildString {
-        val (root, plan) = selection.root to selection.plan
-        val (packed, left) = plan.secrets.partition { it.path in selection.secrets }
-        val size = plan.files.sumOf { it.size } + packed.sumOf { it.size }
-        appendLine(text.summary(plan.projects.size, plan.files.size + packed.size, formatSize(size)))
-        appendNames(plan.projects.map { displayName(root, it) })
-
-        if (leftOut.isNotEmpty()) {
-            appendLine().appendLine("${text.leftOut} (${leftOut.size})")
-            appendNames(leftOut.map { displayName(root, it) })
-        }
-        plan.notes.groupBy { it.kind }.toSortedMap(compareByDescending<NoteKind> { it.lost }.thenBy { it }).forEach { (kind, notes) ->
-            appendLine().appendLine("${text.note(kind)} (${notes.size})")
-            when {
-                // 개수가 많고 이름이 되풀이되므로 폴더 이름만 센다. 전체 목록은 묶음에 적는다
-                kind == NoteKind.REGENERATED -> appendNames(countByName(notes.map { it.path }), MAX_NAMES)
-                kind.lost -> appendNames(notes.map { displayName(root, it.path) })
-                else -> appendNames(notes.map { displayName(root, it.path) }, MAX_NAMES)
-            }
-        }
-        if (plan.outside.isNotEmpty()) {
-            appendLine().appendLine("${text.outside} (${plan.outside.size})")
-            val (system, others) = plan.outside.partition { isMacMetadata(it) }
-            appendNames(others.map { displayName(root, it) } + countByName(system), MAX_OUTSIDE)
-        }
-        appendSecrets(root, text.selectedSecrets, packed)
-        appendSecrets(root, text.leftSecrets, left)
-        if (left.isNotEmpty() && !selection.picked) appendLine(text.secretHint)
-        appendLine().appendLine(text.limits)
-    }
-
-    private fun StringBuilder.appendNames(names: List<String>, limit: Int = Int.MAX_VALUE) {
-        val shown = names.take(limit) + if (names.size > limit) listOf(text.more(names.size - limit)) else emptyList()
-        wrap(shown).forEach { appendLine("    $it") }
-    }
-
-    private fun StringBuilder.appendSecrets(root: Path, title: String, secrets: List<SecretFile>) {
-        if (secrets.isEmpty()) return
-        appendLine().appendLine("$title (${secrets.size})")
-        val width = secrets.maxOf { displayName(root, it.path).length }
-        secrets.forEach {
-            val key = if (it.bulk) "" else "  (${text.keyOnly})"
-            appendLine("    ${displayName(root, it.path).padEnd(width)}  ${formatSize(it.size)}$key")
-        }
-    }
+    /** [5] 문장을 창의 너비에 맞춰 단어 사이에서 줄을 바꿔 보여 줌 */
+    protected fun say(message: String) = echo(foldWords(message, terminal.windowWidth()).joinToString("\n"))
 }
-
-private const val MAX_NAMES = 10
-private const val MAX_OUTSIDE = 30
-
-/** macOS 가 다른 디스크에 복사할 때 파일마다 만드는 부속 파일 */
-private fun isMacMetadata(path: Path) = path.name.startsWith("._")
-
-/** [6] 이름마다 개수. 많은 것부터 */
-private fun countByName(paths: List<Path>): List<String> =
-    paths.groupingBy { if (isMacMetadata(it)) "._*" else displayName(it.parent, it) }.eachCount().entries
-        .sortedByDescending { it.value }.map { (name, count) -> if (count == 1) name else "$name ($count)" }

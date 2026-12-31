@@ -13,10 +13,15 @@ interface PackMessages {
 
     val nothingToPack: String
     fun summary(projects: Int, files: Int, size: String): String
+    /** 묶음을 풀 때 보여 주는 설명 */
     fun note(kind: NoteKind): String
+
+    /** 묶을 때 보여 주는 이유. 묶지 않는다는 말은 제목에 있다 */
+    fun reason(kind: NoteKind): String
+    val stayingTitle: String
+    val failedTitle: String
     val outside: String
-    val selectedSecrets: String
-    val leftSecrets: String
+    val secrets: String
     val keyOnly: String
     val secretHint: String
 
@@ -25,7 +30,11 @@ interface PackMessages {
     fun more(count: Int): String
 
     val pickTitle: String
-    val pickKeys: String
+    /** 고를 때 쓰는 키. [arrows] 는 화살표나 그것을 뜻하는 말 */
+    fun pickKeys(arrows: String?): String
+
+    /** 끝낼 때 쓰는 키 */
+    val pickEndKeys: String
     val pickSecret: String
     val pickKey: String
     val pickNothing: String
@@ -38,11 +47,13 @@ interface PackMessages {
     val confirmNeeded: String
     val cancelled: String
 
-    val password: String
+    fun password(minimum: Int): String
     val passwordAgain: String
     val passwordMismatch: String
     fun passwordTooShort(minimum: Int): String
     val passwordUnreadable: String
+    val tryAgain: String
+    val nothingWritten: String
 
     fun packing(project: String): String
     val verifying: String
@@ -76,9 +87,20 @@ object EnglishPack : PackMessages {
         NoteKind.GIT_FAILED -> "COULD NOT BE PACKED, git cannot read this repository"
     }
 
-    override val outside = "Not packed, not in a project"
-    override val selectedSecrets = "Secret files to pack"
-    override val leftSecrets = "Secret files that will NOT be packed"
+    override fun reason(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "Can be recreated"
+        NoteKind.SECRET -> "Secret files"
+        NoteKind.JUNCTION -> "Junctions to another folder"
+        NoteKind.GIT_ELSEWHERE -> "Git data is in another folder. Git will not work there on the new computer"
+        NoteKind.SPECIAL -> "Not regular files"
+        NoteKind.UNREADABLE -> "Cannot be opened"
+        NoteKind.GIT_FAILED -> "Git cannot read this repository"
+    }
+
+    override val stayingTitle = "Will NOT be packed"
+    override val failedTitle = "COULD NOT BE PACKED"
+    override val outside = "Not in a project"
+    override val secrets = "Secret files"
     override val keyOnly = "key, pick one by one"
     override val limits =
         "Databases in Docker, SSH keys and other files outside projects are never packed. Run devhaul check to see what else you have."
@@ -86,13 +108,14 @@ object EnglishPack : PackMessages {
     override fun more(count: Int) = "and $count more"
 
     override val pickTitle = "Choose what to pack"
-    override val pickKeys = "Up/Down: move, Space: select, A: all projects, Enter: continue, Esc: cancel"
+    override fun pickKeys(arrows: String?) = "${arrows ?: "Up/Down"} move   Space select   A all"
+    override val pickEndKeys = "Enter continue   Esc cancel"
     override val pickSecret = "secret file"
     override val pickKey = "key"
     override val pickNothing = "Select at least one project"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
-    override val leftOut = "Not packed, you left these projects out"
+    override val leftOut = "Projects you left out"
 
     override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
@@ -100,12 +123,14 @@ object EnglishPack : PackMessages {
     override val confirmNeeded = "--with-secrets needs your confirmation. Run it in a terminal, or add --yes."
     override val cancelled = "Cancelled. Nothing was written."
 
-    override val password = "Password for the bundle: "
+    override fun password(minimum: Int) = "Choose a password ($minimum or more characters, not shown as you type): "
     override val passwordAgain = "Same password again: "
-    override val passwordMismatch = "The passwords do not match. Nothing was written."
+    override val passwordMismatch = "The passwords do not match."
     override fun passwordTooShort(minimum: Int) =
-        "The password must have at least $minimum characters. Several random words work well. Nothing was written."
-    override val passwordUnreadable = "Cannot read the password. Use only English letters, digits and symbols. Nothing was written."
+        "The password must have at least $minimum characters. Several random words work well."
+    override val passwordUnreadable = "Cannot read the password. Use only English letters, digits and symbols."
+    override val tryAgain = "Try again, or press Enter to cancel."
+    override val nothingWritten = "Nothing was written."
 
     override fun packing(project: String) = "Packing $project"
     override val verifying = "Reading the bundle back to check it"
@@ -141,9 +166,20 @@ object KoreanPack : PackMessages {
         NoteKind.GIT_FAILED -> "묶지 못함. git 으로 이 저장소를 읽을 수 없음"
     }
 
-    override val outside = "묶지 않음. 프로젝트에 들어 있지 않음"
-    override val selectedSecrets = "묶을 비밀 파일"
-    override val leftSecrets = "묶지 않는 비밀 파일"
+    override fun reason(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "다시 만들 수 있음"
+        NoteKind.SECRET -> "비밀 파일"
+        NoteKind.JUNCTION -> "다른 폴더로 이어지는 정션"
+        NoteKind.GIT_ELSEWHERE -> "Git 정보가 다른 폴더에 있어, 새 컴퓨터에서는 여기서 Git 을 쓸 수 없음"
+        NoteKind.SPECIAL -> "일반 파일이 아님"
+        NoteKind.UNREADABLE -> "열 수 없음"
+        NoteKind.GIT_FAILED -> "git 으로 이 저장소를 읽을 수 없음"
+    }
+
+    override val stayingTitle = "묶지 않는 것"
+    override val failedTitle = "묶지 못하는 것"
+    override val outside = "프로젝트에 들어 있지 않음"
+    override val secrets = "비밀 파일"
     override val keyOnly = "키. 하나씩 골라야 함"
     override val limits =
         "Docker 의 DB 와 SSH 키처럼 프로젝트 밖에 있는 것은 묶지 않는다. 더 있는지는 devhaul check 로 확인한다."
@@ -151,13 +187,14 @@ object KoreanPack : PackMessages {
     override fun more(count: Int) = "그 밖에 ${count}개"
 
     override val pickTitle = "묶을 것을 고른다"
-    override val pickKeys = "위아래 화살표: 이동, 스페이스: 고르기, A: 프로젝트 전체, Enter: 계속, Esc: 취소"
+    override fun pickKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 이동   스페이스 고르기   A 전체"
+    override val pickEndKeys = "Enter 계속   Esc 취소"
     override val pickSecret = "비밀 파일"
     override val pickKey = "키"
     override val pickNothing = "프로젝트를 하나 이상 고른다"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
-    override val leftOut = "묶지 않음. 고르지 않은 프로젝트"
+    override val leftOut = "고르지 않은 프로젝트"
 
     override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."
@@ -165,11 +202,13 @@ object KoreanPack : PackMessages {
     override val confirmNeeded = "--with-secrets 는 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."
     override val cancelled = "취소했다. 아무것도 쓰지 않았다."
 
-    override val password = "묶음의 비밀번호: "
+    override fun password(minimum: Int) = "비밀번호를 정한다 (${minimum}자 이상, 입력해도 보이지 않음): "
     override val passwordAgain = "같은 비밀번호를 한 번 더: "
-    override val passwordMismatch = "두 비밀번호가 다르다. 아무것도 쓰지 않았다."
-    override fun passwordTooShort(minimum: Int) = "비밀번호는 ${minimum}자 이상이어야 한다. 아무 단어나 여러 개 이으면 좋다. 아무것도 쓰지 않았다."
-    override val passwordUnreadable = "비밀번호를 읽을 수 없다. 영문자, 숫자, 기호만 쓴다. 아무것도 쓰지 않았다."
+    override val passwordMismatch = "두 비밀번호가 다르다."
+    override fun passwordTooShort(minimum: Int) = "비밀번호는 ${minimum}자 이상이어야 한다. 아무 단어나 여러 개 이으면 좋다."
+    override val passwordUnreadable = "비밀번호를 읽을 수 없다. 영문자, 숫자, 기호만 쓴다."
+    override val tryAgain = "다시 입력한다. 그만두려면 그냥 Enter 를 누른다."
+    override val nothingWritten = "아무것도 쓰지 않았다."
 
     override fun packing(project: String) = "묶는 중: $project"
     override val verifying = "묶음을 다시 읽어 확인하는 중"

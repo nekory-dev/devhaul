@@ -13,6 +13,7 @@ interface UnpackMessages {
     val password: String
     val verifying: String
     val wrongPassword: String
+    val tryAgain: String
     val damaged: String
     val newer: String
 
@@ -45,6 +46,7 @@ object EnglishUnpack : UnpackMessages {
     override val password = "Password of the bundle: "
     override val verifying = "Checking the whole bundle"
     override val wrongPassword = "Wrong password, or the start of the bundle is damaged. Nothing was written."
+    override val tryAgain = "Try again, or press Enter to cancel."
     override val damaged = "The bundle is damaged or incomplete. Nothing was restored. Copy it again from the old computer."
     override val newer = "This bundle was made by a newer devhaul. Update devhaul and try again. Nothing was written."
 
@@ -102,6 +104,7 @@ object KoreanUnpack : UnpackMessages {
     override val password = "묶음의 비밀번호: "
     override val verifying = "묶음 전체를 확인하는 중"
     override val wrongPassword = "비밀번호가 틀렸거나 묶음의 앞부분이 손상됐다. 아무것도 쓰지 않았다."
+    override val tryAgain = "다시 입력한다. 그만두려면 그냥 Enter 를 누른다."
     override val damaged = "묶음이 손상됐거나 끝까지 복사되지 않았다. 아무것도 복원하지 않았다. 옛 컴퓨터에서 다시 복사한다."
     override val newer = "더 새로운 devhaul 로 만든 묶음이다. devhaul 을 새 버전으로 바꾸고 다시 실행한다. 아무것도 쓰지 않았다."
 

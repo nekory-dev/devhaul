@@ -32,7 +32,7 @@ class PackTest {
     private class Answers(vararg answers: String?, override val interactive: Boolean = true) : UserInput {
         private val left = ArrayDeque(answers.toList())
         override fun line(prompt: String) = left.removeFirst()
-        override fun password(prompt: String) = left.removeFirst()
+        override fun password(prompt: String) = left.removeFirstOrNull()
     }
 
     /** 목록에서 키를 차례로 누르는 사용자 */
@@ -55,7 +55,7 @@ class PackTest {
     }
 
     private fun pack(vararg args: String, input: UserInput = Answers(), messages: Messages = Korean) =
-        Pack(messages, input).test(listOf(root.resolve("projects").createDirectories().pathString) + args)
+        Pack(messages, input, Charsets.UTF_8).test(listOf(root.resolve("projects").createDirectories().pathString) + args)
 
     private fun bundles() = usb.listDirectoryEntries().map { it.name }
 
@@ -65,7 +65,7 @@ class PackTest {
         val result = pack()
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
-        assertContains(result.stdout, "묶지 않는 비밀 파일 (2)")
+        assertContains(result.stdout, "묶지 않는 것\n  ○ 비밀 파일 (2)")
         assertContains(result.stdout, "아무것도 쓰지 않았다")
         assertFalse("fake-value" in result.output)
     }
@@ -102,6 +102,20 @@ class PackTest {
     }
 
     @Test
+    fun `비밀번호가 틀리면 고른 것을 그대로 두고 다시 묻는다`() {
+        project()
+        val result = pack("--to", usb.pathString, input = Answers("short", good, "different password", good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "12자 이상이어야 한다")
+        assertContains(result.stdout, "두 비밀번호가 다르다")
+        assertEquals(1, bundles().size)
+        // 사람이 답할 수 없으면 되풀이하지 않는다
+        val unattended = pack("--to", usb.pathString, input = Answers("short", good, interactive = false))
+        assertEquals(1, unattended.statusCode)
+        assertContains(unattended.output, "아무것도 쓰지 않았다")
+    }
+
+    @Test
     fun `비밀 설정을 모두 묶을 때는 확인받고 키는 넣지 않는다`() {
         project()
         val refused = pack("--with-secrets", "--to", usb.pathString, input = Answers("n"))
@@ -112,17 +126,17 @@ class PackTest {
         assertContains(unattended.output, "--yes")
         val accepted = pack("--with-secrets", "--to", usb.pathString, input = Answers("y", good, good))
         assertEquals(0, accepted.statusCode, accepted.output)
-        assertContains(accepted.stdout, "묶을 비밀 파일 (1)")
-        assertContains(accepted.stdout, "묶지 않는 비밀 파일 (1)")
+        assertContains(accepted.stdout, "● 비밀 파일 (1)")
+        assertContains(accepted.stdout, "○ 비밀 파일 (1)")
     }
 
     @Test
     fun `비밀 파일을 파일이나 프로젝트로 고른다`() {
         project()
         val byProject = pack("--secret", "shop-api").stdout
-        assertContains(byProject, "묶을 비밀 파일 (1)")
+        assertContains(byProject, "● 비밀 파일 (1)")
         val byFile = pack("--secret", "shop-api", "--secret", "shop-api/release.jks").stdout
-        assertContains(byFile, "묶을 비밀 파일 (2)")
+        assertContains(byFile, "● 비밀 파일 (2)")
         val wrong = pack("--secret", "shop-api/none")
         assertEquals(1, wrong.statusCode)
         assertContains(wrong.output, "묶을 비밀 파일이 없는 위치")
@@ -136,9 +150,9 @@ class PackTest {
         val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), good, good))
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
-        assertContains(result.stdout, "고르지 않은 프로젝트 (1)\n    blog")
-        assertContains(result.stdout, "묶을 비밀 파일 (1)")
-        assertContains(result.stdout, "묶지 않는 비밀 파일 (1)")
+        assertContains(result.stdout, "고르지 않은 프로젝트 (1)\n      blog")
+        assertContains(result.stdout, "● 비밀 파일 (1)")
+        assertContains(result.stdout, "○ 비밀 파일 (1)")
         assertEquals(1, bundles().size)
     }
 
@@ -173,7 +187,9 @@ class PackTest {
         root.resolve("projects/broken").createDirectories().resolve(".git").writeText("gitdir: 없는 폴더")
         val result = pack()
         assertEquals(1, result.statusCode)
-        assertContains(result.stdout, "묶지 못함. git 으로")
+        assertContains(result.stdout, "묶지 못하는 것\n  ● git 으로")
+        // 못 묶는 저장소를 묶을 것으로 세지 않는다
+        assertContains(result.stdout, "묶을 것: 프로젝트 1개")
     }
 
     @Test

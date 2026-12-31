@@ -10,6 +10,7 @@ import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
+import com.github.ajalt.mordant.terminal.Terminal
 import dev.devhaul.core.check.DockerCheckup
 import dev.devhaul.core.check.checkDocker
 import dev.devhaul.core.check.checkUp
@@ -46,17 +47,17 @@ class Check(
             Report(root, checkup, inspection.join())
         }
         val report = if (redact) Redactor().redact(found) else found
-        echo(if (json) renderJson(report, devhaulVersion()) else CheckScreen(text, report, all, charset, windowWidth()).render())
+        echo(if (json) renderJson(report, devhaulVersion()) else CheckScreen(text, report, all, charset, terminal.windowWidth()).render())
         if (report.nothingFound || !report.complete) throw ProgramResult(1)
     }
+}
 
-    /** 터미널의 너비. 파일이나 다른 프로그램으로 넘길 때는 줄을 바꾸지 않게 null */
-    private fun windowWidth(): Int? {
-        if (!terminal.terminalInfo.outputInteractive) return null
-        terminal.updateSize()
-        // 기호를 두 칸으로 그리는 터미널이 있어 조금 남긴다
-        return (terminal.size.width - 2).takeIf { it > 0 }
-    }
+/** 터미널의 너비. 파일이나 다른 프로그램으로 넘길 때는 줄을 바꾸지 않게 null */
+internal fun Terminal.windowWidth(): Int? {
+    if (!terminalInfo.outputInteractive) return null
+    updateSize()
+    // 기호를 두 칸으로 그리는 터미널이 있어 조금 남긴다
+    return (size.width - 2).takeIf { it > 0 }
 }
 
 /** 네 칸 들여 써도 가장 흔한 80칸 창에 들어간다 */
