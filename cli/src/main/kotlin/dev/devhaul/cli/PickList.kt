@@ -35,7 +35,10 @@ class PickList(root: Path, plan: PackPlan, chosen: Set<Path>, private val text: 
     }
     private val projects = plan.projects.toMutableSet()
     private val secrets = chosen.toMutableSet()
-    private val marks = if (charset.canEncode() && charset.newEncoder().canEncode("●○")) "●" to "○" else "[x]" to "[ ]"
+    private val encoder = if (charset.canEncode()) charset.newEncoder() else null
+    private val marks = if (encoder?.canEncode("●○") == true) "●" to "○" else "[x]" to "[ ]"
+    private val arrows = "↑↓".takeIf { encoder?.canEncode(it) == true }
+    private val sizes = rows.maxOf { formatSize(it.size).length }
     private var cursor = 0
     private var top = 0
 
@@ -90,7 +93,7 @@ class PickList(root: Path, plan: PackPlan, chosen: Set<Path>, private val text: 
      */
     fun lines(width: Int, height: Int): List<String> {
         // 창이 낮으면 안내보다 목록이 먼저다
-        val keys = foldWords(text.pickKeys, width - 2).takeIf { height >= it.size + 8 }.orEmpty().map { gray("  ${it.trim()}") }
+        val keys = keys(width - 2).takeIf { height >= it.size + 8 }.orEmpty().map { gray("  $it") }
         val room = (height - keys.size - 5).coerceIn(1, rows.size)
         top = top.coerceIn((cursor - room + 1).coerceAtLeast(0), cursor).coerceAtMost(rows.size - room)
         val names = rows.maxOf { cellWidth(it.label) }
@@ -99,12 +102,19 @@ class PickList(root: Path, plan: PackPlan, chosen: Set<Path>, private val text: 
             (if (top + room < rows.size) MORE else "") + fit("  ${count()}", width) + keys
     }
 
+    /** 한 줄에 다 못 쓰면 고르는 키와 끝내는 키로 나눔. 키와 그 뜻이 떨어지지 않게 하기 위해서임 */
+    private fun keys(width: Int): List<String> {
+        val parts = listOf(text.pickKeys(arrows), text.pickEndKeys)
+        val line = parts.joinToString("   ")
+        return if (cellWidth(line) <= width) listOf(line) else parts.map { fit(it, width) }
+    }
+
     private fun draw(row: Row, here: Boolean, names: Int, width: Int): String {
         val selected = row.path in projects || row.path in secrets
         val mark = if (selected) marks.first else marks.second
         val before = (if (here) "> " else "  ") + if (row.isProject) "" else INDENT
         val label = row.label.removePrefix(INDENT)
-        val rest = " $label${" ".repeat(names - cellWidth(row.label))}  ${formatSize(row.size)}  ${row.note}".trimEnd()
+        val rest = " $label${" ".repeat(names - cellWidth(row.label))}  ${formatSize(row.size).padStart(sizes)}  ${row.note}".trimEnd()
         val line = fit(rest, width - before.length - cellWidth(mark))
         return when {
             here -> brightCyan(before) + (if (selected) brightGreen(mark) else mark) + bold(brightCyan(line))

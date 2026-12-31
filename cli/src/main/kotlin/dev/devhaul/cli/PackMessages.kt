@@ -25,7 +25,11 @@ interface PackMessages {
     fun more(count: Int): String
 
     val pickTitle: String
-    val pickKeys: String
+    /** 고를 때 쓰는 키. [arrows] 는 화살표나 그것을 뜻하는 말 */
+    fun pickKeys(arrows: String?): String
+
+    /** 끝낼 때 쓰는 키 */
+    val pickEndKeys: String
     val pickSecret: String
     val pickKey: String
     val pickNothing: String
@@ -86,7 +90,8 @@ object EnglishPack : PackMessages {
     override fun more(count: Int) = "and $count more"
 
     override val pickTitle = "Choose what to pack"
-    override val pickKeys = "Up/Down move   Space select   A all projects   Enter continue   Esc cancel"
+    override fun pickKeys(arrows: String?) = "${arrows ?: "Up/Down"} move   Space select   A all"
+    override val pickEndKeys = "Enter continue   Esc cancel"
     override val pickSecret = "secret file"
     override val pickKey = "key"
     override val pickNothing = "Select at least one project"
@@ -151,7 +156,8 @@ object KoreanPack : PackMessages {
     override fun more(count: Int) = "그 밖에 ${count}개"
 
     override val pickTitle = "묶을 것을 고른다"
-    override val pickKeys = "위아래 화살표 이동   스페이스 고르기   A 프로젝트 전체   Enter 계속   Esc 취소"
+    override fun pickKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 이동   스페이스 고르기   A 전체"
+    override val pickEndKeys = "Enter 계속   Esc 취소"
     override val pickSecret = "비밀 파일"
     override val pickKey = "키"
     override val pickNothing = "프로젝트를 하나 이상 고른다"

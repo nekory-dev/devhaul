@@ -92,6 +92,13 @@ class PickListTest {
     }
 
     @Test
+    fun `키 안내는 한 줄에 쓰고 좁으면 끝내는 키를 함께 다음 줄로 내린다`() {
+        fun keys(width: Int) = list().lines(width, 24).map { it.replace(Regex("\u001B\\[[0-9;]*m"), "") }.dropWhile { "↑↓" !in it }
+        assertEquals(listOf("  ↑↓ move   Space select   A all   Enter continue   Esc cancel"), keys(78))
+        assertEquals(listOf("  ↑↓ move   Space select   A all", "  Enter continue   Esc cancel"), keys(50))
+    }
+
+    @Test
     fun `프로젝트 하나뿐이면 고를 것이 없다`() {
         assertTrue(list(plan(listOf(blog)).copy(secrets = emptyList())).trivial)
     }
