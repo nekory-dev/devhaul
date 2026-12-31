@@ -44,19 +44,32 @@ class Pack(
         if (selection.lost || result.unreadable.isNotEmpty()) throw ProgramResult(1)
     }
 
-    /** [1] 비밀번호 받기. 터미널이 아니면 표준 입력의 첫 줄. 명령줄 인자는 다른 프로그램이 볼 수 있어 쓰지 않음 */
+    /**
+     * [1] 비밀번호 받기
+     * - 쓸 수 없거나 두 번 입력한 것이 다르면 다시 물음. 고른 것을 잃지 않기 위해서임
+     * - 터미널이 아니면 표준 입력의 첫 줄을 한 번만 읽음. 명령줄 인자는 다른 프로그램이 볼 수 있어 쓰지 않음
+     */
     private fun askPassword(): String {
-        val password = input.password(text.password) ?: stop(text.cancelled)
-        // 일부 Windows 터미널은 한글을 깨진 글자로 넘긴다. 그대로 쓰면 다시 열 수 없는 묶음이 된다
-        if (password.any { it.isISOControl() || it == '\uFFFD' }) stop(text.passwordUnreadable)
-        if (password.length < MIN_PASSWORD) stop(text.passwordTooShort(MIN_PASSWORD))
-        if (input.interactive && input.password(text.passwordAgain) != password) stop(text.passwordMismatch)
-        return password
+        while (true) {
+            val password = input.password(text.password(MIN_PASSWORD))
+            if (password.isNullOrEmpty()) stop(text.cancelled)
+            val problem = problemWith(password) ?: return password
+            if (!input.interactive) stop("$problem ${text.nothingWritten}")
+            say("$problem ${text.tryAgain}\n")
+        }
     }
 
+    private fun problemWith(password: String): String? = when {
+        // 일부 Windows 터미널은 한글을 깨진 글자로 넘긴다. 그대로 쓰면 다시 열 수 없는 묶음이 된다
+        password.any { it.isISOControl() || it == '\uFFFD' } -> text.passwordUnreadable
+        password.length < MIN_PASSWORD -> text.passwordTooShort(MIN_PASSWORD)
+        input.interactive && input.password(text.passwordAgain) != password -> text.passwordMismatch
+        else -> null
+    }
 }
 
 private const val MIN_PASSWORD = 12
+
 /** [2] 겹치지 않는 묶음 이름 */
 internal fun bundlePath(folder: Path, now: LocalDateTime = LocalDateTime.now()): Path {
     val name = "devhaul-" + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))

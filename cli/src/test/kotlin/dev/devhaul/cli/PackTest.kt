@@ -32,7 +32,7 @@ class PackTest {
     private class Answers(vararg answers: String?, override val interactive: Boolean = true) : UserInput {
         private val left = ArrayDeque(answers.toList())
         override fun line(prompt: String) = left.removeFirst()
-        override fun password(prompt: String) = left.removeFirst()
+        override fun password(prompt: String) = left.removeFirstOrNull()
     }
 
     /** 목록에서 키를 차례로 누르는 사용자 */
@@ -99,6 +99,20 @@ class PackTest {
         val answers = listOf(Answers("short"), Answers(good, "different password"), Answers("비밀번호\u0000비밀번호입니다"), Answers(null))
         answers.forEach { assertEquals(1, pack("--to", usb.pathString, input = it).statusCode) }
         assertTrue(bundles().isEmpty())
+    }
+
+    @Test
+    fun `비밀번호가 틀리면 고른 것을 그대로 두고 다시 묻는다`() {
+        project()
+        val result = pack("--to", usb.pathString, input = Answers("short", good, "different password", good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "12자 이상이어야 한다")
+        assertContains(result.stdout, "두 비밀번호가 다르다")
+        assertEquals(1, bundles().size)
+        // 사람이 답할 수 없으면 되풀이하지 않는다
+        val unattended = pack("--to", usb.pathString, input = Answers("short", good, interactive = false))
+        assertEquals(1, unattended.statusCode)
+        assertContains(unattended.output, "아무것도 쓰지 않았다")
     }
 
     @Test

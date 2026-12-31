@@ -47,11 +47,13 @@ interface PackMessages {
     val confirmNeeded: String
     val cancelled: String
 
-    val password: String
+    fun password(minimum: Int): String
     val passwordAgain: String
     val passwordMismatch: String
     fun passwordTooShort(minimum: Int): String
     val passwordUnreadable: String
+    val tryAgain: String
+    val nothingWritten: String
 
     fun packing(project: String): String
     val verifying: String
@@ -121,12 +123,14 @@ object EnglishPack : PackMessages {
     override val confirmNeeded = "--with-secrets needs your confirmation. Run it in a terminal, or add --yes."
     override val cancelled = "Cancelled. Nothing was written."
 
-    override val password = "Password for the bundle: "
+    override fun password(minimum: Int) = "Choose a password ($minimum or more characters, not shown as you type): "
     override val passwordAgain = "Same password again: "
-    override val passwordMismatch = "The passwords do not match. Nothing was written."
+    override val passwordMismatch = "The passwords do not match."
     override fun passwordTooShort(minimum: Int) =
-        "The password must have at least $minimum characters. Several random words work well. Nothing was written."
-    override val passwordUnreadable = "Cannot read the password. Use only English letters, digits and symbols. Nothing was written."
+        "The password must have at least $minimum characters. Several random words work well."
+    override val passwordUnreadable = "Cannot read the password. Use only English letters, digits and symbols."
+    override val tryAgain = "Try again, or press Enter to cancel."
+    override val nothingWritten = "Nothing was written."
 
     override fun packing(project: String) = "Packing $project"
     override val verifying = "Reading the bundle back to check it"
@@ -198,11 +202,13 @@ object KoreanPack : PackMessages {
     override val confirmNeeded = "--with-secrets 는 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."
     override val cancelled = "취소했다. 아무것도 쓰지 않았다."
 
-    override val password = "묶음의 비밀번호: "
+    override fun password(minimum: Int) = "비밀번호를 정한다 (${minimum}자 이상, 입력해도 보이지 않음): "
     override val passwordAgain = "같은 비밀번호를 한 번 더: "
-    override val passwordMismatch = "두 비밀번호가 다르다. 아무것도 쓰지 않았다."
-    override fun passwordTooShort(minimum: Int) = "비밀번호는 ${minimum}자 이상이어야 한다. 아무 단어나 여러 개 이으면 좋다. 아무것도 쓰지 않았다."
-    override val passwordUnreadable = "비밀번호를 읽을 수 없다. 영문자, 숫자, 기호만 쓴다. 아무것도 쓰지 않았다."
+    override val passwordMismatch = "두 비밀번호가 다르다."
+    override fun passwordTooShort(minimum: Int) = "비밀번호는 ${minimum}자 이상이어야 한다. 아무 단어나 여러 개 이으면 좋다."
+    override val passwordUnreadable = "비밀번호를 읽을 수 없다. 영문자, 숫자, 기호만 쓴다."
+    override val tryAgain = "다시 입력한다. 그만두려면 그냥 Enter 를 누른다."
+    override val nothingWritten = "아무것도 쓰지 않았다."
 
     override fun packing(project: String) = "묶는 중: $project"
     override val verifying = "묶음을 다시 읽어 확인하는 중"
