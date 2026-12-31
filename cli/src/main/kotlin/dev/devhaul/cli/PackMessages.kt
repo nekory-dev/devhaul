@@ -13,10 +13,15 @@ interface PackMessages {
 
     val nothingToPack: String
     fun summary(projects: Int, files: Int, size: String): String
+    /** 묶음을 풀 때 보여 주는 설명 */
     fun note(kind: NoteKind): String
+
+    /** 묶을 때 보여 주는 이유. 묶지 않는다는 말은 제목에 있다 */
+    fun reason(kind: NoteKind): String
+    val stayingTitle: String
+    val failedTitle: String
     val outside: String
-    val selectedSecrets: String
-    val leftSecrets: String
+    val secrets: String
     val keyOnly: String
     val secretHint: String
 
@@ -80,9 +85,20 @@ object EnglishPack : PackMessages {
         NoteKind.GIT_FAILED -> "COULD NOT BE PACKED, git cannot read this repository"
     }
 
-    override val outside = "Not packed, not in a project"
-    override val selectedSecrets = "Secret files to pack"
-    override val leftSecrets = "Secret files that will NOT be packed"
+    override fun reason(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "Can be recreated"
+        NoteKind.SECRET -> "Secret files"
+        NoteKind.JUNCTION -> "Junctions to another folder"
+        NoteKind.GIT_ELSEWHERE -> "Git data is in another folder. Git will not work there on the new computer"
+        NoteKind.SPECIAL -> "Not regular files"
+        NoteKind.UNREADABLE -> "Cannot be opened"
+        NoteKind.GIT_FAILED -> "Git cannot read this repository"
+    }
+
+    override val stayingTitle = "Will NOT be packed"
+    override val failedTitle = "COULD NOT BE PACKED"
+    override val outside = "Not in a project"
+    override val secrets = "Secret files"
     override val keyOnly = "key, pick one by one"
     override val limits =
         "Databases in Docker, SSH keys and other files outside projects are never packed. Run devhaul check to see what else you have."
@@ -97,7 +113,7 @@ object EnglishPack : PackMessages {
     override val pickNothing = "Select at least one project"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
-    override val leftOut = "Not packed, you left these projects out"
+    override val leftOut = "Projects you left out"
 
     override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
@@ -146,9 +162,20 @@ object KoreanPack : PackMessages {
         NoteKind.GIT_FAILED -> "묶지 못함. git 으로 이 저장소를 읽을 수 없음"
     }
 
-    override val outside = "묶지 않음. 프로젝트에 들어 있지 않음"
-    override val selectedSecrets = "묶을 비밀 파일"
-    override val leftSecrets = "묶지 않는 비밀 파일"
+    override fun reason(kind: NoteKind) = when (kind) {
+        NoteKind.REGENERATED -> "다시 만들 수 있음"
+        NoteKind.SECRET -> "비밀 파일"
+        NoteKind.JUNCTION -> "다른 폴더로 이어지는 정션"
+        NoteKind.GIT_ELSEWHERE -> "Git 정보가 다른 폴더에 있어, 새 컴퓨터에서는 여기서 Git 을 쓸 수 없음"
+        NoteKind.SPECIAL -> "일반 파일이 아님"
+        NoteKind.UNREADABLE -> "열 수 없음"
+        NoteKind.GIT_FAILED -> "git 으로 이 저장소를 읽을 수 없음"
+    }
+
+    override val stayingTitle = "묶지 않는 것"
+    override val failedTitle = "묶지 못하는 것"
+    override val outside = "프로젝트에 들어 있지 않음"
+    override val secrets = "비밀 파일"
     override val keyOnly = "키. 하나씩 골라야 함"
     override val limits =
         "Docker 의 DB 와 SSH 키처럼 프로젝트 밖에 있는 것은 묶지 않는다. 더 있는지는 devhaul check 로 확인한다."
@@ -163,7 +190,7 @@ object KoreanPack : PackMessages {
     override val pickNothing = "프로젝트를 하나 이상 고른다"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
-    override val leftOut = "묶지 않음. 고르지 않은 프로젝트"
+    override val leftOut = "고르지 않은 프로젝트"
 
     override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."

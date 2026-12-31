@@ -59,11 +59,11 @@ class MessagesTest {
 
     private fun everything(messages: PackMessages) = with(messages) {
         listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
-            listOf(selectedSecrets, leftSecrets, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
+            listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
             listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B"), leftOut) +
             listOf(confirmNeeded, cancelled, password, passwordAgain, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
             listOf(packing("a"), verifying, done("a", 1, "1 B"), keepPassword, changed("a"), destinationInside("a"), failed("a"), verifyFailed) +
-            NoteKind.entries.map(::note)
+            NoteKind.entries.map(::note) + NoteKind.entries.map(::reason)
     }
 
     private fun everything(messages: UnpackMessages) = with(messages) {

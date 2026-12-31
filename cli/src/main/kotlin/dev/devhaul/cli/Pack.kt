@@ -5,6 +5,7 @@ import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.arguments.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
+import java.nio.charset.Charset
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -19,7 +20,11 @@ import kotlin.io.path.pathString
  * - 비밀 파일은 사용자가 고른 것만 묶는다
  * - 묶으려던 것을 하나라도 못 묶었으면 1 로 끝낸다
  */
-class Pack(messages: Messages, input: UserInput = ConsoleInput) : PackingCommand("pack", messages, input) {
+class Pack(
+    messages: Messages,
+    input: UserInput = ConsoleInput,
+    charset: Charset = System.out.charset(),
+) : PackingCommand("pack", messages, input, charset) {
     private val to by option("--to", help = text.toHelp).path(mustExist = true, canBeFile = false)
 
     override fun help(context: Context) = text.help
@@ -28,14 +33,14 @@ class Pack(messages: Messages, input: UserInput = ConsoleInput) : PackingCommand
         val folder = to
         val selection = select(pick = folder != null)
         if (folder == null) {
-            echo(text.preview)
+            say(text.preview)
             if (selection.lost) throw ProgramResult(1)
             return
         }
         confirmSecrets(selection)
         val result = pack(selection, bundlePath(folder), askPassword())
         echo(text.done(result.bundle.pathString, result.files, formatSize(result.bundleSize)))
-        echo(text.keepPassword)
+        say(text.keepPassword)
         if (selection.lost || result.unreadable.isNotEmpty()) throw ProgramResult(1)
     }
 

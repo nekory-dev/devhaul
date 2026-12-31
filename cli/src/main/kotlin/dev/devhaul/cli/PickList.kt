@@ -20,7 +20,7 @@ data class Picked(val projects: Set<Path>, val secrets: Set<Path>)
  * - 프로젝트는 모두 고른 채로, 비밀 파일은 [chosen] 만 고른 채로 시작한다
  * - 비밀 파일은 한꺼번에 고를 수 없다
  */
-class PickList(root: Path, plan: PackPlan, chosen: Set<Path>, private val text: PackMessages, charset: Charset = System.out.charset()) {
+class PickList(root: Path, plan: PackPlan, chosen: Set<Path>, private val text: PackMessages, charset: Charset) {
     private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String) {
         val isProject get() = path == project
         val label get() = if (isProject) name else INDENT + name
