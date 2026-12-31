@@ -32,8 +32,6 @@ interface TransferMessages {
     fun receiving(size: String): String
     val receiveFailed: String
     val wrongCode: String
-    fun askFolder(default: String): String
-    val badFolder: String
     val cannotTell: String
 }
 
@@ -71,8 +69,6 @@ object EnglishTransfer : TransferMessages {
     override fun receiving(size: String) = "Receiving $size"
     override val receiveFailed = "The connection was lost, or the disk is full. No project was written. Run the same command again."
     override val wrongCode = "The code does not match. No project was written."
-    override fun askFolder(default: String) = "Folder to restore into [$default]: "
-    override val badFolder = "This is not a folder name. Please type it again."
     override val cannotTell = "Restored, but the old computer could not be told. You can stop devhaul send there."
 }
 
@@ -109,7 +105,5 @@ object KoreanTransfer : TransferMessages {
     override fun receiving(size: String) = "받는 중: $size"
     override val receiveFailed = "연결이 끊겼거나 디스크가 가득 찼다. 프로젝트는 쓰지 않았다. 같은 명령을 다시 실행한다."
     override val wrongCode = "코드가 맞지 않는다. 프로젝트는 쓰지 않았다."
-    override fun askFolder(default: String) = "복원할 폴더 [$default]: "
-    override val badFolder = "폴더 이름으로 쓸 수 없다. 다시 입력한다."
     override val cannotTell = "복원했지만 옛 컴퓨터에 알리지 못했다. 옛 컴퓨터의 devhaul send 는 꺼도 된다."
 }

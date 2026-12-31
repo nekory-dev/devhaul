@@ -8,6 +8,7 @@ interface UnpackMessages {
     val help: String
     val bundleHelp: String
     val toHelp: String
+    val previewHelp: String
     val yesHelp: String
 
     val password: String
@@ -26,6 +27,8 @@ interface UnpackMessages {
     val preview: String
     fun plan(projects: Int, files: Int, size: String, target: String): String
     fun problem(kind: RestoreProblemKind): String
+    fun askFolder(default: String): String
+    val badFolder: String
     val nothingToRestore: String
     val confirm: String
     val confirmNeeded: String
@@ -42,9 +45,10 @@ interface UnpackMessages {
 }
 
 object EnglishUnpack : UnpackMessages {
-    override val help = "Check a bundle made by pack and restore it. Without --to, only shows what is inside."
+    override val help = "Check a bundle made by pack and restore it. Shows what is inside and asks where to restore it."
     override val bundleHelp = "Bundle file (.haul) made by devhaul pack"
-    override val toHelp = "Folder to restore the projects into. Projects that already exist there are left untouched"
+    override val toHelp = "Folder to restore the projects into. Projects that already exist there are left untouched. Asks if left out"
+    override val previewHelp = "Only show what is inside. Writes nothing"
     override val yesHelp = "Do not ask before writing"
 
     override val password = "Password of the bundle: "
@@ -70,7 +74,7 @@ object EnglishUnpack : UnpackMessages {
     override val absentTitle = "Not in the bundle"
     override val lostTitle = "MISSING from the bundle"
 
-    override val preview = "Nothing was written. To restore, add --to <folder>."
+    override val preview = "Nothing was written. To restore, run it without --preview. Outside a terminal, also add --to <folder>."
     override fun plan(projects: Int, files: Int, size: String, target: String) =
         "To restore into $target: ${count(projects, "project")}, ${count(files, "file")}, $size"
 
@@ -83,6 +87,8 @@ object EnglishUnpack : UnpackMessages {
         RestoreProblemKind.GIT_SETTINGS -> "Files restored, but the Git settings could not be adjusted to this system. Is git installed?"
     }
 
+    override fun askFolder(default: String) = "Folder to restore into [$default]: "
+    override val badFolder = "This is not a folder name. Please type it again."
     override val nothingToRestore = "There is nothing to restore here. Nothing was written."
     override val confirm = "Restore? [y/N] "
     override val confirmNeeded = "Restoring needs your confirmation. Run it in a terminal, or add --yes."
@@ -103,9 +109,10 @@ object EnglishUnpack : UnpackMessages {
 }
 
 object KoreanUnpack : UnpackMessages {
-    override val help = "pack 으로 만든 묶음을 확인하고 복원한다. --to 가 없으면 무엇이 들어 있는지만 보여 준다."
+    override val help = "pack 으로 만든 묶음을 확인하고 복원한다. 무엇이 들어 있는지 보여 주고 어디에 복원할지 묻는다."
     override val bundleHelp = "devhaul pack 으로 만든 묶음 파일 (.haul)"
-    override val toHelp = "프로젝트를 복원할 폴더. 이미 있는 프로젝트는 건드리지 않는다"
+    override val toHelp = "프로젝트를 복원할 폴더. 이미 있는 프로젝트는 건드리지 않는다. 없으면 묻는다"
+    override val previewHelp = "무엇이 들어 있는지만 보여 준다. 아무것도 쓰지 않는다"
     override val yesHelp = "쓰기 전에 묻지 않는다"
 
     override val password = "묶음의 비밀번호: "
@@ -130,7 +137,7 @@ object KoreanUnpack : UnpackMessages {
     override val absentTitle = "묶음에 없는 것"
     override val lostTitle = "묶음에 담지 못한 것"
 
-    override val preview = "아무것도 쓰지 않았다. 복원하려면 --to <폴더> 를 붙인다."
+    override val preview = "아무것도 쓰지 않았다. 복원하려면 --preview 없이 실행한다. 터미널이 아니면 --to <폴더> 도 붙인다."
     override fun plan(projects: Int, files: Int, size: String, target: String) = "$target 에 복원할 것: 프로젝트 ${projects}개, 파일 ${files}개, $size"
 
     override fun problem(kind: RestoreProblemKind) = when (kind) {
@@ -142,6 +149,8 @@ object KoreanUnpack : UnpackMessages {
         RestoreProblemKind.GIT_SETTINGS -> "파일은 복원했지만 Git 설정을 이 운영체제에 맞추지 못함. git 이 설치되어 있는지 확인한다"
     }
 
+    override fun askFolder(default: String) = "복원할 폴더 [$default]: "
+    override val badFolder = "폴더 이름으로 쓸 수 없다. 다시 입력한다."
     override val nothingToRestore = "여기에 복원할 것이 없다. 아무것도 쓰지 않았다."
     override val confirm = "복원할까? [y/N] "
     override val confirmNeeded = "복원하려면 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."

@@ -7,6 +7,7 @@ interface PackMessages {
     val help: String
     val folderHelp: String
     val toHelp: String
+    val previewHelp: String
     val withSecretsHelp: String
     val secretHelp: String
     val yesHelp: String
@@ -47,6 +48,8 @@ interface PackMessages {
     val confirmNeeded: String
     val cancelled: String
 
+    val askFolder: String
+    val noFolder: String
     fun password(minimum: Int): String
     val passwordAgain: String
     val passwordMismatch: String
@@ -66,9 +69,10 @@ interface PackMessages {
 }
 
 object EnglishPack : PackMessages {
-    override val help = "Pack your projects into one encrypted file for the new computer. Without --to, only shows what would be packed."
+    override val help = "Pack your projects into one encrypted file for the new computer. Asks what to pack and where to save it."
     override val folderHelp = "Folder to pack. Includes all Git repositories and projects under it (default: current folder)"
-    override val toHelp = "Folder or USB drive to save the encrypted file in"
+    override val toHelp = "Folder or USB drive to save the encrypted file in. Asks if left out"
+    override val previewHelp = "Only show what would be packed. Writes nothing"
     override val withSecretsHelp = "Also pack all secret settings such as .env. Does not include keys"
     override val secretHelp = "Also pack this secret file, or the secret settings of this project. Repeatable. Keys must be named one by one"
     override val yesHelp = "Do not show the list to choose from, and do not ask before packing all secret settings"
@@ -117,12 +121,14 @@ object EnglishPack : PackMessages {
         "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
     override val leftOut = "Projects you left out"
 
-    override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
+    override val preview = "This is a preview. Nothing was written. To pack, run it without --preview. Outside a terminal, also add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
     override fun confirmSecrets(count: Int) = "Pack ${if (count == 1) "this secret file" else "these $count secret files"}? [y/N] "
     override val confirmNeeded = "--with-secrets needs your confirmation. Run it in a terminal, or add --yes."
     override val cancelled = "Cancelled. Nothing was written."
 
+    override val askFolder = "Where should the file be saved? Type a folder or USB drive, or press Enter to cancel."
+    override val noFolder = "There is no such folder."
     override fun password(minimum: Int) = "Choose a password ($minimum or more characters, not shown as you type): "
     override val passwordAgain = "Same password again: "
     override val passwordMismatch = "The passwords do not match."
@@ -146,9 +152,10 @@ object EnglishPack : PackMessages {
 }
 
 object KoreanPack : PackMessages {
-    override val help = "프로젝트를 새 컴퓨터로 옮길 암호화한 파일 하나로 묶는다. --to 가 없으면 무엇을 묶을지만 보여 준다."
+    override val help = "프로젝트를 새 컴퓨터로 옮길 암호화한 파일 하나로 묶는다. 무엇을 묶고 어디에 저장할지 묻는다."
     override val folderHelp = "묶을 폴더. 아래의 Git 저장소와 프로젝트를 모두 묶는다 (기본값: 현재 폴더)"
-    override val toHelp = "암호화한 파일을 저장할 폴더나 USB"
+    override val toHelp = "암호화한 파일을 저장할 폴더나 USB. 없으면 묻는다"
+    override val previewHelp = "무엇을 묶을지만 보여 준다. 아무것도 쓰지 않는다"
     override val withSecretsHelp = ".env 같은 비밀 설정도 모두 묶는다. 키는 들어가지 않는다"
     override val secretHelp = "이 비밀 파일이나 이 프로젝트의 비밀 설정도 묶는다. 여러 번 쓸 수 있다. 키는 하나씩 적어야 한다"
     override val yesHelp = "고르는 목록을 보여 주지 않고, 비밀 설정을 모두 묶기 전에 묻지 않는다"
@@ -196,12 +203,14 @@ object KoreanPack : PackMessages {
         "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
     override val leftOut = "고르지 않은 프로젝트"
 
-    override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
+    override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --preview 없이 실행한다. 터미널이 아니면 --to <폴더나 USB> 도 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."
     override fun confirmSecrets(count: Int) = "이 비밀 파일 ${count}개를 묶을까? [y/N] "
     override val confirmNeeded = "--with-secrets 는 확인이 필요하다. 터미널에서 실행하거나 --yes 를 붙인다."
     override val cancelled = "취소했다. 아무것도 쓰지 않았다."
 
+    override val askFolder = "어디에 저장할까? 폴더나 USB 를 적는다. 그만두려면 그냥 Enter 를 누른다."
+    override val noFolder = "그런 폴더가 없다."
     override fun password(minimum: Int) = "비밀번호를 정한다 (${minimum}자 이상, 입력해도 보이지 않음): "
     override val passwordAgain = "같은 비밀번호를 한 번 더: "
     override val passwordMismatch = "두 비밀번호가 다르다."

@@ -46,6 +46,16 @@ internal class BundleRestorer(
         return contents
     }
 
+    /** 복원할 곳 묻기. 그냥 Enter 를 누르면 현재 폴더. 쓰기 전에 다시 확인받는다 */
+    fun askFolder(): Path {
+        val current = Path.of("").toAbsolutePath()
+        while (true) {
+            val typed = input.line(text.askFolder(current.pathString)) ?: stop(text.cancelled)
+            typedFolder(typed, current)?.let { return it }
+            progress(text.badFolder)
+        }
+    }
+
     /**
      * [2] 계획을 보여 주고 확인받은 뒤 복원
      * - [onRestored]: 파일을 모두 쓴 직후. 도구 설치를 묻기 전

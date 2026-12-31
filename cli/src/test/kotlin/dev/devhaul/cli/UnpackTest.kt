@@ -28,9 +28,10 @@ class UnpackTest {
     private val password = "fake test password"
     private val target by lazy { temp.resolve("new") }
 
-    private class Answers(password: String?, private val line: String? = null, override val interactive: Boolean = true, then: String? = null) : UserInput {
+    private class Answers(password: String?, vararg lines: String, override val interactive: Boolean = true, then: String? = null) : UserInput {
         private val passwords = ArrayDeque(listOf(password, then))
-        override fun line(prompt: String) = line
+        private val lines = ArrayDeque(lines.toList())
+        override fun line(prompt: String) = lines.removeFirstOrNull()
         override fun password(prompt: String) = passwords.removeFirst()
     }
 
@@ -48,7 +49,7 @@ class UnpackTest {
     @Test
     fun `내용을 보여 주고 확인받은 뒤에 복원한다`() {
         val bundle = bundle()
-        val preview = unpack(bundle, input = Answers(password))
+        val preview = unpack(bundle, "--preview", input = Answers(password))
         assertEquals(0, preview.statusCode, preview.output)
         assertContains(preview.stdout, "묶음에 이상이 없다: 프로젝트 1개")
         assertContains(preview.stdout, "묶음에 없는 것\n  ○ 비밀 파일 (1)\n      shop-api/.env")
@@ -70,6 +71,24 @@ class UnpackTest {
         assertEquals(1, again.statusCode)
         assertContains(again.output, "이미 있음")
         assertEquals("고침", target.resolve("shop-api/memo.txt").readText())
+    }
+
+    @Test
+    fun `복원할 폴더를 묻고 확인받은 뒤에 쓴다`() {
+        val bundle = bundle()
+        assertEquals(1, unpack(bundle, input = Answers(password, target.pathString, "n")).statusCode)
+        assertFalse(target.exists())
+        val result = unpack(bundle, input = Answers(password, target.pathString, "y"))
+        assertEquals(0, result.statusCode, result.output)
+        assertEquals("메모", target.resolve("shop-api/memo.txt").readText())
+    }
+
+    @Test
+    fun `적은 글을 폴더로 바꾼다`() {
+        val home = Path.of(System.getProperty("user.home"))
+        assertEquals(listOf(home, home.resolve("a"), temp, temp.resolve("b c")), listOf("~", "~/a", "", " \"b c\" ").map { typedFolder(it, temp) })
+        assertEquals(null, typedFolder("a\u0000", temp))
+        if (temp.fileSystem.separator == "\\") assertEquals(Path.of("E:\\"), typedFolder("E:", temp))
     }
 
     @Test

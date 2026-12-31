@@ -61,13 +61,13 @@ class MessagesTest {
         listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
             listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
             listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B"), leftOut) +
-            listOf(confirmNeeded, cancelled, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
+            listOf(confirmNeeded, cancelled, previewHelp, askFolder, noFolder, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
             listOf(packing("a"), verifying, done("a", 1, "1 B"), keepPassword, changed("a"), destinationInside("a"), failed("a"), verifyFailed) +
             NoteKind.entries.map(::note) + NoteKind.entries.map(::reason)
     }
 
     private fun everything(messages: UnpackMessages) = with(messages) {
-        listOf(help, bundleHelp, toHelp, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
+        listOf(help, bundleHelp, toHelp, previewHelp, askFolder("a"), badFolder, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
             listOf(plan(1, 2, "1 B", "a"), nothingToRestore, confirm, confirmNeeded, cancelled, restoring, adjusting, done(1, 2, "a")) +
             listOf(lineEndings(1), missingSecrets, next, notEnoughSpace("1 B", "0 B"), failed("a")) +
             NoteKind.entries.map(::note) + RestoreProblemKind.entries.map(::problem)
@@ -88,7 +88,7 @@ class MessagesTest {
     private fun everything(messages: TransferMessages) = with(messages) {
         listOf(sendHelp, receiveHelp, addressHelp, noSpace("1 B"), noNetwork, cannotListen("a"), ready("1 B"), runThis, typeCode, refused("a"), otherAddresses("a"), firewall, waiting(1)) +
             listOf(connected("a"), interrupted("a"), timedOut, sent, badAddress, optionsNeeded, askCode, badCode(emptyList()), badCode(listOf("a")), notSender) +
-            listOf(cannotConnect("a"), receiving("1 B"), receiveFailed, wrongCode, askFolder("a"), badFolder, cannotTell)
+            listOf(cannotConnect("a"), receiving("1 B"), receiveFailed, wrongCode, cannotTell)
     }
 
     private fun everything(messages: UpdateMessages) = with(messages) {

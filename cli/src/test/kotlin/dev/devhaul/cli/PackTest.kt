@@ -54,7 +54,7 @@ class PackTest {
         root.resolve("projects/shop-api/release.jks").writeText("fake")
     }
 
-    private fun pack(vararg args: String, input: UserInput = Answers(), messages: Messages = Korean) =
+    private fun pack(vararg args: String, input: UserInput = Answers(interactive = false), messages: Messages = Korean) =
         Pack(messages, input, Charsets.UTF_8).test(listOf(root.resolve("projects").createDirectories().pathString) + args)
 
     private fun bundles() = usb.listDirectoryEntries().map { it.name }
@@ -68,6 +68,22 @@ class PackTest {
         assertContains(result.stdout, "묶지 않는 것\n  ○ 비밀 파일 (2)")
         assertContains(result.stdout, "아무것도 쓰지 않았다")
         assertFalse("fake-value" in result.output)
+        // 물을 수 있어도 --preview 이면 묻지 않는다
+        assertEquals(0, pack("--preview", "--to", usb.pathString, input = Answers()).statusCode)
+        assertTrue(bundles().isEmpty())
+    }
+
+    @Test
+    fun `저장할 폴더를 묻고 쓸 수 없으면 비밀번호를 받기 전에 다시 묻는다`() {
+        project()
+        val inside = root.resolve("projects/shop-api").pathString
+        val result = pack(input = Answers(root.resolve("none").pathString, inside, "\"${usb.pathString}\"", good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "그런 폴더가 없다")
+        assertContains(result.stdout, "shop-api")
+        assertEquals(1, bundles().size)
+        assertEquals(1, pack(input = Answers("")).statusCode)
+        assertEquals(1, bundles().size)
     }
 
     @Test

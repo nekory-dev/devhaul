@@ -20,9 +20,7 @@ import dev.devhaul.core.transfer.parseTransferCode
 import java.io.IOException
 import java.net.ConnectException
 import java.nio.charset.Charset
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
-import kotlin.io.path.pathString
 
 /**
  * 옛 컴퓨터의 `send` 에서 받아 복원한다.
@@ -55,7 +53,7 @@ class Receive(
                 val bundle = it.path.resolve("bundle.haul")
                 download(connection, bundle)
                 val contents = open(bundle, code)
-                restorer.restoreInto(contents, to ?: askFolder(), yes) {
+                restorer.restoreInto(contents, to ?: restorer.askFolder(), yes) {
                     if (!connection.confirm(contents.receipt)) echo(text.cannotTell, err = true)
                 }
             }
@@ -108,23 +106,6 @@ class Receive(
                 if (!input.interactive) stop(text.wrongCode)
                 echo(text.wrongCode, err = true)
                 code = askCode()
-            }
-        }
-    }
-
-    /** [3] 풀 곳 묻기. 그냥 Enter 를 누르면 현재 폴더 */
-    private fun askFolder(): Path {
-        val current = Path.of("").toAbsolutePath()
-        while (true) {
-            val answer = (input.line(text.askFolder(current.pathString)) ?: stop(unpackText.cancelled)).trim().trim('"')
-            try {
-                return if (answer == "~" || answer.startsWith("~/") || answer.startsWith("~\\")) {
-                    Path.of(System.getProperty("user.home"), answer.drop(1))
-                } else {
-                    current.resolve(answer)
-                }
-            } catch (e: InvalidPathException) {
-                echo(text.badFolder, err = true)
             }
         }
     }
