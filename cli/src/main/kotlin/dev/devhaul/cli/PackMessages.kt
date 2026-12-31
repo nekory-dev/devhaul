@@ -86,7 +86,7 @@ object EnglishPack : PackMessages {
     override fun more(count: Int) = "and $count more"
 
     override val pickTitle = "Choose what to pack"
-    override val pickKeys = "Up/Down: move, Space: select, A: all projects, Enter: continue, Esc: cancel"
+    override val pickKeys = "Up/Down move   Space select   A all projects   Enter continue   Esc cancel"
     override val pickSecret = "secret file"
     override val pickKey = "key"
     override val pickNothing = "Select at least one project"
@@ -151,7 +151,7 @@ object KoreanPack : PackMessages {
     override fun more(count: Int) = "그 밖에 ${count}개"
 
     override val pickTitle = "묶을 것을 고른다"
-    override val pickKeys = "위아래 화살표: 이동, 스페이스: 고르기, A: 프로젝트 전체, Enter: 계속, Esc: 취소"
+    override val pickKeys = "위아래 화살표 이동   스페이스 고르기   A 프로젝트 전체   Enter 계속   Esc 취소"
     override val pickSecret = "비밀 파일"
     override val pickKey = "키"
     override val pickNothing = "프로젝트를 하나 이상 고른다"

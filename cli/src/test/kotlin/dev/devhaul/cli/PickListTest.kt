@@ -4,6 +4,7 @@ import com.github.ajalt.mordant.input.KeyboardEvent
 import dev.devhaul.core.pack.PackFile
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.SecretFile
+import java.nio.charset.Charset
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -28,7 +29,7 @@ class PickListTest {
         outside = emptyList(),
     )
 
-    private fun list(plan: PackPlan = plan(), chosen: Set<Path> = emptySet()) = PickList(root, plan, chosen, EnglishPack)
+    private fun list(plan: PackPlan = plan(), chosen: Set<Path> = emptySet(), charset: Charset = Charsets.UTF_8) = PickList(root, plan, chosen, EnglishPack, charset)
     private fun PickList.press(vararg keys: String) = keys.map { press(KeyboardEvent(it)) }.last()
 
     @Test
@@ -53,7 +54,7 @@ class PickListTest {
         assertEquals(Picked(emptySet(), emptySet()), list.picked)
         // 하나도 고르지 않으면 넘어가지 않는다
         assertEquals(PickList.Next.CONTINUE, list.press("Enter"))
-        assertContains(list.lines(80, 24).last(), "at least one")
+        assertContains(list.lines(80, 24).joinToString("\n"), "at least one")
         list.press("ㅁ")
         assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
         assertEquals(PickList.Next.DONE, list.press("Enter"))
@@ -79,6 +80,15 @@ class PickListTest {
                 assertTrue(lines.all { cellWidth(it.replace(Regex("\u001B\\[[0-9;]*m"), "")) <= width }, lines.joinToString("\n"))
             }
         }
+    }
+
+    @Test
+    fun `고른 것과 고르지 않은 것의 기호가 다르고 못 쓰는 터미널에서는 바꾼다`() {
+        fun screen(charset: Charset) = list(charset = charset).lines(80, 24).joinToString("\n").replace(Regex("\u001B\\[[0-9;]*m"), "")
+        assertContains(screen(Charsets.UTF_8), "> ● blog")
+        assertContains(screen(Charsets.UTF_8), "      ○ .env")
+        assertContains(screen(Charsets.US_ASCII), "> [x] blog")
+        assertContains(screen(Charsets.US_ASCII), "      [ ] .env")
     }
 
     @Test
