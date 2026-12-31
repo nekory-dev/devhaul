@@ -41,6 +41,7 @@ devhaul pack ~/projects --to /media/usb                  # asks for a password, 
 devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env files of blog
 ```
 
+- **You choose from a list.** With `--to`, a terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. All projects start selected, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
 - **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you (`--yes` skips the question); keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
 - **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
@@ -59,7 +60,7 @@ devhaul receive 192.168.0.12   # new computer: asks for the code, checks everyth
 ```
 
 - **The code is the password.** It is six random words, new every time, and is never sent over the network. Anyone on the network can download the encrypted bundle while `send` is running, but cannot open it without the code. A changed or fake bundle is refused.
-- `send` takes the same `--secret` and `--with-secrets` options as `pack`. It stops when the new computer has restored the projects, or after an hour without a connection. If the connection breaks, run `receive` again with the same code.
+- `send` shows the same list and takes the same `--secret` and `--with-secrets` options as `pack`. It stops when the new computer has restored the projects, or after an hour without a connection. If the connection breaks, run `receive` again with the same code.
 - **Same network only.** It does not work over the internet, and some office and public networks block connections between computers. An address of a VPN such as Tailscale works if the computers can reach each other. Windows may ask you to allow devhaul in the firewall.
 - Both computers need free space for a temporary encrypted copy. It is deleted at the end.
 - Sending between two real computers has not been tested yet.

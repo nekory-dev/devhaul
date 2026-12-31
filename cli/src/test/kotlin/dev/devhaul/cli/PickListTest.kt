@@ -1,0 +1,88 @@
+package dev.devhaul.cli
+
+import com.github.ajalt.mordant.input.KeyboardEvent
+import dev.devhaul.core.pack.PackFile
+import dev.devhaul.core.pack.PackPlan
+import dev.devhaul.core.pack.SecretFile
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PickListTest {
+    private val root = Path.of("projects").toAbsolutePath()
+    private val blog = root.resolve("blog")
+    private val shop = root.resolve("shop")
+    private val env = shop.resolve(".env")
+    private val key = shop.resolve("release.jks")
+
+    private fun plan(projects: List<Path> = listOf(blog, shop)) = PackPlan(
+        base = root,
+        projects = projects,
+        files = projects.map { PackFile(it.resolve("a.txt"), 1024) },
+        emptyFolders = emptyList(),
+        links = emptyList(),
+        secrets = listOf(SecretFile(env, 7, 0, bulk = true), SecretFile(key, 9, 0, bulk = false)),
+        notes = emptyList(),
+        outside = emptyList(),
+    )
+
+    private fun list(plan: PackPlan = plan(), chosen: Set<Path> = emptySet()) = PickList(root, plan, chosen, EnglishPack)
+    private fun PickList.press(vararg keys: String) = keys.map { press(KeyboardEvent(it)) }.last()
+
+    @Test
+    fun `프로젝트는 모두 고르고 비밀 파일은 빼고 시작한다`() {
+        assertEquals(Picked(setOf(blog, shop), emptySet()), list().picked)
+        assertEquals(setOf(env), list(chosen = setOf(env)).picked.secrets)
+    }
+
+    @Test
+    fun `프로젝트를 빼면 비밀 파일도 빠지고 비밀 파일을 고르면 프로젝트도 들어간다`() {
+        val list = list(chosen = setOf(env))
+        list.press("ArrowDown", " ")
+        assertEquals(Picked(setOf(blog), emptySet()), list.picked)
+        list.press("End", " ")
+        assertEquals(Picked(setOf(blog, shop), setOf(key)), list.picked)
+    }
+
+    @Test
+    fun `전체를 골라도 비밀 파일은 고르지 않는다`() {
+        val list = list()
+        list.press("a")
+        assertEquals(Picked(emptySet(), emptySet()), list.picked)
+        // 하나도 고르지 않으면 넘어가지 않는다
+        assertEquals(PickList.Next.CONTINUE, list.press("Enter"))
+        assertContains(list.lines(80, 24).last(), "at least one")
+        list.press("ㅁ")
+        assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
+        assertEquals(PickList.Next.DONE, list.press("Enter"))
+    }
+
+    @Test
+    fun `Esc 와 Ctrl C 는 취소한다`() {
+        assertEquals(PickList.Next.CANCEL, list().press("Escape"))
+        assertEquals(PickList.Next.CANCEL, list().press(KeyboardEvent("c", ctrl = true)))
+        assertEquals(PickList.Next.CONTINUE, list().press("c"))
+    }
+
+    @Test
+    fun `창보다 긴 목록은 고른 줄을 따라 움직이고 넘치지 않는다`() {
+        val many = List(50) { root.resolve("project-with-a-long-name-$it") } + listOf(shop)
+        val list = list(plan(many))
+        for (width in listOf(30, 80)) for (height in listOf(8, 24)) {
+            for (move in List(60) { "ArrowDown" } + List(60) { "ArrowUp" }) {
+                list.press(move)
+                val lines = list.lines(width, height)
+                assertTrue(lines.size < height, "$width x $height: ${lines.size}줄")
+                assertEquals(1, lines.count { ">" in it })
+                assertTrue(lines.all { cellWidth(it.replace(Regex("\u001B\\[[0-9;]*m"), "")) <= width }, lines.joinToString("\n"))
+            }
+        }
+    }
+
+    @Test
+    fun `프로젝트 하나뿐이면 고를 것이 없다`() {
+        assertTrue(list(plan(listOf(blog)).copy(secrets = emptyList())).trivial)
+    }
+}

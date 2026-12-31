@@ -77,7 +77,7 @@ devhaul pack ~/projects --to /media/usb                       # 옛 컴퓨터
 devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # 새 컴퓨터
 ```
 
-`.env` 와 키는 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
+`pack` 과 `send` 는 목록을 보여 주고, 화살표와 스페이스로 프로젝트를 고르게 한다. `.env` 와 키는 거기서 고르거나 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
 
 ## 명령어
 

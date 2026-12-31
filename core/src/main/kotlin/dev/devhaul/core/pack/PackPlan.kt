@@ -78,7 +78,21 @@ data class PackPlan(
     val notes: List<PackNote>,
     val outside: List<Path>,
     internal val system: OperatingSystem? = OperatingSystem.detect(),
-)
+) {
+    /** 고른 프로젝트만 남긴다. 뺀 프로젝트 안의 것은 알림에서도 뺀다 */
+    fun only(chosen: Set<Path>): PackPlan {
+        val removed = projects - chosen
+        fun kept(path: Path) = removed.none { path.startsWith(it) }
+        return copy(
+            projects = projects.filter { it in chosen },
+            files = files.filter { kept(it.path) },
+            emptyFolders = emptyFolders.filter(::kept),
+            links = links.filter(::kept),
+            secrets = secrets.filter { kept(it.path) },
+            notes = notes.filter { kept(it.path) },
+        )
+    }
+}
 
 /** [1] 폴더 아래의 저장소와 프로젝트를 묶는 계획. 읽기만 함 */
 fun planPack(root: Path): PackPlan = planPack(root, OperatingSystem.detect())

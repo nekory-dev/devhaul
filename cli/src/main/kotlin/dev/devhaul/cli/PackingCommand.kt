@@ -2,6 +2,7 @@ package dev.devhaul.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.terminal
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.arguments.default
 import com.github.ajalt.clikt.parameters.arguments.help
@@ -22,8 +23,8 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.name
 
-/** 묶기로 고른 것. */
-class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>) {
+/** 묶기로 고른 것. [picked] 는 목록에서 직접 골랐는지 */
+class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val picked: Boolean = false) {
     /** 묶으려던 것 중 묶을 수 없는 것이 있는지 */
     val lost get() = plan.notes.any { it.kind.lost }
     val bytes get() = plan.files.sumOf { it.size } + plan.secrets.filter { it.path in secrets }.sumOf { it.size }
@@ -44,8 +45,8 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
     private val secret by option("--secret", help = text.secretHelp).multiple()
     private val yes by option("--yes", help = text.yesHelp).flag()
 
-    /** [1] 묶을 것을 찾아 보여 줌. 아무것도 쓰지 않음 */
-    protected fun select(): Selection {
+    /** [1] 묶을 것을 찾아 고르게 하고 보여 줌. 아무것도 쓰지 않음 */
+    protected fun select(pick: Boolean): Selection {
         val root = directory.toRealPath()
         val plan = planPack(root)
         if (plan.projects.isEmpty()) {
@@ -53,13 +54,20 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
             throw ProgramResult(1)
         }
         val secrets = selectSecrets(root, plan)
-        echo(render(root, plan, secrets))
-        return Selection(root, plan, secrets)
+        val list = PickList(root, plan, secrets, text)
+        val selection = if (!pick || yes || list.trivial || !input.canPick(terminal)) {
+            Selection(root, plan, secrets)
+        } else {
+            val picked = input.pick(list, terminal) ?: stop(text.cancelled)
+            Selection(root, plan.only(picked.projects), picked.secrets, picked = true)
+        }
+        echo(render(selection, leftOut = plan.projects - selection.plan.projects.toSet()))
+        return selection
     }
 
     /** [2] 비밀 설정을 모두 묶기 전에 확인받음 */
     protected fun confirmSecrets(selection: Selection) {
-        if (!withSecrets || selection.secrets.isEmpty() || yes) return
+        if (!withSecrets || selection.secrets.isEmpty() || yes || selection.picked) return
         if (!input.interactive) stop(text.confirmNeeded)
         if (input.line(text.confirmSecrets(selection.secrets.size))?.trim()?.lowercase() !in setOf("y", "yes")) stop(text.cancelled)
     }
@@ -111,12 +119,17 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
     }
 
     /** [5] 묶을 것과 뺄 것. 뺀 것은 이유와 함께 보여 준다 */
-    private fun render(root: Path, plan: PackPlan, selected: Set<Path>): String = buildString {
-        val (packed, left) = plan.secrets.partition { it.path in selected }
+    private fun render(selection: Selection, leftOut: List<Path>): String = buildString {
+        val (root, plan) = selection.root to selection.plan
+        val (packed, left) = plan.secrets.partition { it.path in selection.secrets }
         val size = plan.files.sumOf { it.size } + packed.sumOf { it.size }
         appendLine(text.summary(plan.projects.size, plan.files.size + packed.size, formatSize(size)))
         appendNames(plan.projects.map { displayName(root, it) })
 
+        if (leftOut.isNotEmpty()) {
+            appendLine().appendLine("${text.leftOut} (${leftOut.size})")
+            appendNames(leftOut.map { displayName(root, it) })
+        }
         plan.notes.groupBy { it.kind }.toSortedMap(compareByDescending<NoteKind> { it.lost }.thenBy { it }).forEach { (kind, notes) ->
             appendLine().appendLine("${text.note(kind)} (${notes.size})")
             when {
@@ -133,7 +146,7 @@ abstract class PackingCommand(name: String, messages: Messages, protected val in
         }
         appendSecrets(root, text.selectedSecrets, packed)
         appendSecrets(root, text.leftSecrets, left)
-        if (left.isNotEmpty()) appendLine(text.secretHint)
+        if (left.isNotEmpty() && !selection.picked) appendLine(text.secretHint)
         appendLine().appendLine(text.limits)
     }
 

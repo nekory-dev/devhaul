@@ -30,7 +30,7 @@ class Send(
     override fun help(context: Context) = transfer.sendHelp
 
     override fun run() {
-        val selection = select()
+        val selection = select(pick = true)
         confirmSecrets(selection)
         val hosts = addresses().ifEmpty { stop(transfer.noNetwork) }
         val folder = WorkFolder.create(selection.bytes) ?: stop(transfer.noSpace(formatSize(selection.bytes)))
