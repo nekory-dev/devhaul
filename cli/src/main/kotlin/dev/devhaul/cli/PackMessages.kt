@@ -24,6 +24,14 @@ interface PackMessages {
     val limits: String
     fun more(count: Int): String
 
+    val pickTitle: String
+    val pickKeys: String
+    val pickSecret: String
+    val pickKey: String
+    val pickNothing: String
+    fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String): String
+    val leftOut: String
+
     val preview: String
     fun unknownSecret(name: String): String
     fun confirmSecrets(count: Int): String
@@ -52,7 +60,7 @@ object EnglishPack : PackMessages {
     override val toHelp = "Folder or USB drive to save the encrypted file in"
     override val withSecretsHelp = "Also pack all secret settings such as .env. Does not include keys"
     override val secretHelp = "Also pack this secret file, or the secret settings of this project. Repeatable. Keys must be named one by one"
-    override val yesHelp = "Do not ask before packing all secret settings"
+    override val yesHelp = "Do not show the list to choose from, and do not ask before packing all secret settings"
 
     override val nothingToPack = "No Git repository or project found. If this folder is inside a repository, use the top folder of that repository."
     override fun summary(projects: Int, files: Int, size: String) =
@@ -76,6 +84,15 @@ object EnglishPack : PackMessages {
         "Databases in Docker, SSH keys and other files outside projects are never packed. Run devhaul check to see what else you have."
     override val secretHint = "To pack them, add --with-secrets or --secret <file or project>."
     override fun more(count: Int) = "and $count more"
+
+    override val pickTitle = "Choose what to pack"
+    override val pickKeys = "Up/Down: move, Space: select, A: all projects, Enter: continue, Esc: cancel"
+    override val pickSecret = "secret file"
+    override val pickKey = "key"
+    override val pickNothing = "Select at least one project"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
+        "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
+    override val leftOut = "Not packed, you left these projects out"
 
     override val preview = "This is a preview. Nothing was written. To pack, add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
@@ -109,7 +126,7 @@ object KoreanPack : PackMessages {
     override val toHelp = "암호화한 파일을 저장할 폴더나 USB"
     override val withSecretsHelp = ".env 같은 비밀 설정도 모두 묶는다. 키는 들어가지 않는다"
     override val secretHelp = "이 비밀 파일이나 이 프로젝트의 비밀 설정도 묶는다. 여러 번 쓸 수 있다. 키는 하나씩 적어야 한다"
-    override val yesHelp = "비밀 설정을 모두 묶기 전에 묻지 않는다"
+    override val yesHelp = "고르는 목록을 보여 주지 않고, 비밀 설정을 모두 묶기 전에 묻지 않는다"
 
     override val nothingToPack = "Git 저장소나 프로젝트를 찾지 못했다. 저장소 안의 폴더라면 저장소의 최상위 폴더를 지정한다."
     override fun summary(projects: Int, files: Int, size: String) = "묶을 것: 프로젝트 ${projects}개, 파일 ${files}개, $size"
@@ -132,6 +149,15 @@ object KoreanPack : PackMessages {
         "Docker 의 DB 와 SSH 키처럼 프로젝트 밖에 있는 것은 묶지 않는다. 더 있는지는 devhaul check 로 확인한다."
     override val secretHint = "묶으려면 --with-secrets 나 --secret <파일 또는 프로젝트> 를 붙인다."
     override fun more(count: Int) = "그 밖에 ${count}개"
+
+    override val pickTitle = "묶을 것을 고른다"
+    override val pickKeys = "위아래 화살표: 이동, 스페이스: 고르기, A: 프로젝트 전체, Enter: 계속, Esc: 취소"
+    override val pickSecret = "비밀 파일"
+    override val pickKey = "키"
+    override val pickNothing = "프로젝트를 하나 이상 고른다"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
+        "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
+    override val leftOut = "묶지 않음. 고르지 않은 프로젝트"
 
     override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --to <폴더나 USB> 를 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."

@@ -77,7 +77,7 @@ devhaul pack ~/projects --to /media/usb                       # old computer
 devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # new computer
 ```
 
-`.env` files and keys stay behind unless you add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
+`pack` and `send` show a list where you choose projects with the arrow keys and Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
 ## Commands
 

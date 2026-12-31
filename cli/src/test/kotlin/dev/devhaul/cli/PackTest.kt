@@ -1,6 +1,8 @@
 package dev.devhaul.cli
 
 import com.github.ajalt.clikt.testing.test
+import com.github.ajalt.mordant.input.KeyboardEvent
+import com.github.ajalt.mordant.terminal.Terminal
 import dev.devhaul.core.git.FakeRepository
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.parallel.Execution
@@ -30,6 +32,19 @@ class PackTest {
     private class Answers(vararg answers: String?, override val interactive: Boolean = true) : UserInput {
         private val left = ArrayDeque(answers.toList())
         override fun line(prompt: String) = left.removeFirst()
+        override fun password(prompt: String) = left.removeFirst()
+    }
+
+    /** 목록에서 키를 차례로 누르는 사용자 */
+    private class Keys(private val keys: List<String>, vararg answers: String) : UserInput {
+        private val left = ArrayDeque(answers.toList())
+        override val interactive = true
+        override fun canPick(terminal: Terminal) = true
+        override fun pick(list: PickList, terminal: Terminal): Picked? {
+            keys.forEach { if (list.press(KeyboardEvent(it)) == PickList.Next.CANCEL) return null }
+            return list.picked
+        }
+        override fun line(prompt: String) = error("묻지 않아야 한다: $prompt")
         override fun password(prompt: String) = left.removeFirst()
     }
 
@@ -111,6 +126,36 @@ class PackTest {
         val wrong = pack("--secret", "shop-api/none")
         assertEquals(1, wrong.statusCode)
         assertContains(wrong.output, "묶을 비밀 파일이 없는 위치")
+    }
+
+    @Test
+    fun `목록에서 고른 프로젝트와 비밀 파일만 묶고 뺀 것을 알린다`() {
+        project()
+        root.resolve("projects/blog").createDirectories().resolve("package.json").writeText("{}")
+        // blog 를 빼고 shop-api 의 .env 를 고른다
+        val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶을 것: 프로젝트 1개")
+        assertContains(result.stdout, "고르지 않은 프로젝트 (1)\n    blog")
+        assertContains(result.stdout, "묶을 비밀 파일 (1)")
+        assertContains(result.stdout, "묶지 않는 비밀 파일 (1)")
+        assertEquals(1, bundles().size)
+    }
+
+    @Test
+    fun `목록에서 취소하면 아무것도 쓰지 않는다`() {
+        project()
+        val result = pack("--to", usb.pathString, input = Keys(listOf("Escape")))
+        assertEquals(1, result.statusCode)
+        assertContains(result.output, "취소했다")
+        assertTrue(bundles().isEmpty())
+    }
+
+    @Test
+    fun `--yes 를 붙이면 목록을 보여 주지 않는다`() {
+        project()
+        val result = pack("--yes", "--to", usb.pathString, input = Keys(listOf("Escape"), good, good))
+        assertEquals(0, result.statusCode, result.output)
     }
 
     @Test

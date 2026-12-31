@@ -25,8 +25,8 @@ class Pack(messages: Messages, input: UserInput = ConsoleInput) : PackingCommand
     override fun help(context: Context) = text.help
 
     override fun run() {
-        val selection = select()
         val folder = to
+        val selection = select(pick = folder != null)
         if (folder == null) {
             echo(text.preview)
             if (selection.lost) throw ProgramResult(1)
