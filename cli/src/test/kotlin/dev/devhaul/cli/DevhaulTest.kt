@@ -21,6 +21,7 @@ class DevhaulTest {
         val result = Devhaul(English).subcommands(Check(English)).test("")
         assertEquals(0, result.statusCode)
         assertContains(result.stdout, "devhaul is installed.")
+        assertContains(result.stdout, "devhaul update")
     }
 
     @Test

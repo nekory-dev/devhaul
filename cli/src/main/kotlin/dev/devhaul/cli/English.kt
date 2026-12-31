@@ -18,6 +18,7 @@ object English : Messages {
         devhaul is installed.
 
           devhaul check      Find what you would lose if you gave up this computer now
+          devhaul update     Look for a new version and install it after asking
           devhaul --help     Show all commands
           devhaul --version  Show the installed version
     """.trimIndent()
