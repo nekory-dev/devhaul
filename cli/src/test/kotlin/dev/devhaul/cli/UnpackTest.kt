@@ -43,7 +43,7 @@ class UnpackTest {
         return packBundle(planPack(root.resolve("old")), emptySet(), root.resolve("a.haul"), password).bundle
     }
 
-    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input, ToolSystem({ InstalledTools(jdk = setOf(25), node = emptySet()) }, { null }, { error("설치하면 안 됨") })).test(listOf(bundle.pathString) + args)
+    private fun unpack(bundle: Path, vararg args: String, input: UserInput) = Unpack(Korean, input, ToolSystem({ InstalledTools(jdk = setOf(25), node = emptySet()) }, { null }, { error("설치하면 안 됨") }), Charsets.UTF_8).test(listOf(bundle.pathString) + args)
 
     @Test
     fun `내용을 보여 주고 확인받은 뒤에 복원한다`() {
@@ -51,7 +51,7 @@ class UnpackTest {
         val preview = unpack(bundle, input = Answers(password))
         assertEquals(0, preview.statusCode, preview.output)
         assertContains(preview.stdout, "묶음에 이상이 없다: 프로젝트 1개")
-        assertContains(preview.stdout, "shop-api/.env")
+        assertContains(preview.stdout, "묶음에 없는 것\n  ○ 비밀 파일 (1)\n      shop-api/.env")
 
         val refused = unpack(bundle, "--to", target.pathString, input = Answers(password, "n"))
         assertEquals(1, refused.statusCode)
@@ -62,7 +62,7 @@ class UnpackTest {
         assertEquals("메모", target.resolve("shop-api/memo.txt").readText())
         assertContains(accepted.stdout, "따로 가져오거나 새로 만들어야 하는 비밀 파일 (1)")
 
-        assertContains(accepted.stdout, "[없음] JDK 21")
+        assertContains(accepted.stdout, "× JDK 21  없음")
 
         // 다시 실행해도 이미 있는 프로젝트를 바꾸지 않는다
         target.resolve("shop-api/memo.txt").writeText("고침")

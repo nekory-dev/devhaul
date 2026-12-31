@@ -67,7 +67,7 @@ class MessagesTest {
     }
 
     private fun everything(messages: UnpackMessages) = with(messages) {
-        listOf(help, bundleHelp, toHelp, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), preview) +
+        listOf(help, bundleHelp, toHelp, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
             listOf(plan(1, 2, "1 B", "a"), nothingToRestore, confirm, confirmNeeded, cancelled, restoring, adjusting, done(1, 2, "a")) +
             listOf(lineEndings(1), missingSecrets, next, notEnoughSpace("1 B", "0 B"), failed("a")) +
             NoteKind.entries.map(::note) + RestoreProblemKind.entries.map(::problem)

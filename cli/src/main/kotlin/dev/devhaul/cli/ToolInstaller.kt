@@ -25,6 +25,7 @@ class ToolSystem(
  */
 internal class ToolInstaller(
     private val text: ToolMessages,
+    private val layout: Layout,
     private val system: ToolSystem,
     private val input: UserInput,
     private val echo: (String) -> Unit,
@@ -49,23 +50,25 @@ internal class ToolInstaller(
         }
         // 설치 도구의 말을 믿지 않고 다시 찾아본다
         val after = checkTools(projects, system.inspect())
-        echo(renderTools(text, root, after))
-        echo(text.newTerminal)
+        echo(renderTools(text, layout, root, after))
+        echo(layout.paragraph(text.newTerminal))
         return after.none { it.state == ToolState.MISSING }
     }
 
     private fun stop(message: String): Boolean {
-        echo(message)
+        echo(layout.paragraph(message))
         return false
     }
 
     private fun render(plan: InstallPlan) = buildString {
-        plan.problems.forEach { appendLine("${text.describe(it.tool, it.version)}: ${text.problem(it.kind)}") }
+        plan.problems.forEach { appendLine(layout.item(layout.caution, "${text.describe(it.tool, it.version)}: ${text.problem(it.kind)}")) }
         if (plan.commands.isNotEmpty()) {
-            appendLine(text.toInstall(plan.choices.joinToString { (tool, major) -> "${toolName(tool)} $major" }))
+            if (plan.problems.isNotEmpty()) appendLine()
+            appendLine(layout.title(text.toInstall(plan.choices.joinToString { (tool, major) -> "${toolName(tool)} $major" })))
+            // 그대로 복사할 수 있게 명령은 줄을 바꾸지 않는다
             plan.commands.forEach { appendLine("    ${printCommand(it)}") }
         }
-    }.trimEnd()
+    }.trimEnd() + "\n"
 }
 
 private fun printCommand(command: List<String>) = command.joinToString(" ") { if (' ' in it) "\"$it\"" else it }

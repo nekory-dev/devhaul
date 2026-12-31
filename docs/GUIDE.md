@@ -84,10 +84,10 @@ devhaul unpack devhaul-2026-01-02-0304.haul --to ~/projects   # show the plan, a
 
 ```text
 Tools your projects need
-[MISSING] JDK 21
-    blog, shop-api
-[OK] Node.js >=20
-    shop-web
+  × JDK 21  MISSING
+      blog, shop-api
+  ● Node.js >=20  OK
+      shop-web
 ```
 
 - It reads `build.gradle(.kts)`, `pom.xml`, `package.json`, `.java-version`, `.sdkmanrc`, `.nvmrc`, `.node-version` and `.tool-versions` without running them. A version set through a variable is shown as "not stated".
@@ -106,9 +106,9 @@ Tools your projects need
 
 ```text
 shop-api
-  [OK] build
-  [FAILED] tests
-      - It could not use its database. Check that the database runs and has the data and account it needs
+  ● build  OK
+  × tests  FAILED
+      It could not use its database. Check that the database runs and has the data and account it needs
 ```
 
 - It runs code from your projects, so it shows the commands and asks first.

@@ -10,6 +10,7 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import dev.devhaul.core.pack.BundleContents
 import dev.devhaul.core.pack.WrongPasswordException
+import java.nio.charset.Charset
 
 /**
  * 묶음을 확인하고 복원한다.
@@ -20,9 +21,10 @@ class Unpack(
     messages: Messages,
     private val input: UserInput = ConsoleInput,
     system: ToolSystem = ToolSystem(),
+    charset: Charset = System.out.charset(),
 ) : CliktCommand(name = "unpack") {
     private val text = messages.unpack
-    private val restorer = BundleRestorer(this, messages, input, system)
+    private val restorer = BundleRestorer(this, messages, input, system, charset)
 
     private val bundle by argument("bundle").path(mustExist = true, canBeDir = false).help(text.bundleHelp)
     private val to by option("--to", help = text.toHelp).path(canBeFile = false)

@@ -2,6 +2,7 @@ package dev.devhaul.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.terminal
 import dev.devhaul.core.pack.BundleContents
 import dev.devhaul.core.pack.DamagedBundleException
 import dev.devhaul.core.pack.NewerBundleException
@@ -15,6 +16,7 @@ import dev.devhaul.core.pack.planRestore
 import dev.devhaul.core.pack.restore
 import dev.devhaul.core.tools.ToolState
 import dev.devhaul.core.tools.checkTools
+import java.nio.charset.Charset
 import java.nio.file.Path
 import kotlin.io.path.pathString
 
@@ -24,13 +26,15 @@ internal class BundleRestorer(
     messages: Messages,
     private val input: UserInput,
     private val system: ToolSystem,
+    charset: Charset,
 ) {
     private val text = messages.unpack
     private val toolText = messages.tools
+    private val layout by lazy { Layout(charset, command.terminal.windowWidth()) }
 
     /** [1] 묶음 전체를 확인하고 내용을 보여 줌. 비밀번호가 틀리면 [dev.devhaul.core.pack.WrongPasswordException] */
     fun open(bundle: Path, password: String): BundleContents {
-        echo(text.verifying, err = true)
+        progress(text.verifying)
         val contents = try {
             openBundle(bundle, password)
         } catch (e: DamagedBundleException) {
@@ -38,7 +42,7 @@ internal class BundleRestorer(
         } catch (e: NewerBundleException) {
             stop(text.newer)
         }
-        echo(render(contents))
+        echo("\n${render(contents)}")
         return contents
     }
 
@@ -53,9 +57,9 @@ internal class BundleRestorer(
         if (plan.projects.isEmpty()) stop(text.nothingToRestore)
         if (!yes && input.line(text.confirm)?.trim()?.lowercase() !in setOf("y", "yes")) stop(text.cancelled)
 
-        echo(text.restoring, err = true)
+        progress(text.restoring)
         val result = try {
-            restore(plan) { echo(text.adjusting, err = true) }
+            restore(plan) { progress(text.adjusting) }
         } catch (e: NotEnoughSpaceException) {
             stop(text.notEnoughSpace(formatSize(e.needed), formatSize(e.available)))
         } catch (e: RestoreFailedException) {
@@ -64,13 +68,14 @@ internal class BundleRestorer(
             stop(text.damaged)
         }
         onRestored()
-        echo(text.done(plan.projects.size, result.files, plan.target.pathString))
-        if (result.lineEndings > 0) echo(text.lineEndings(result.lineEndings))
-        if (result.problems.isNotEmpty()) echo(buildString { appendProblems(result.problems) })
+        echo("\n${layout.item(layout.good, text.done(plan.projects.size, result.files, plan.target.pathString))}")
+        if (result.lineEndings > 0) echo(layout.item(layout.minor, text.lineEndings(result.lineEndings)))
+        problems(result.problems).forEach(::echo)
         val secrets = contents.notes.filter { it.second == NoteKind.SECRET }.map { it.first }
-        if (secrets.isNotEmpty()) echo(buildString { appendGroup(text.missingSecrets, secrets) })
+        layout.group(layout.caution, text.missingSecrets, secrets.map(::printable))?.let(::echo)
+        echo("")
         prepareTools(plan)
-        echo(text.next)
+        echo(layout.paragraph(text.next))
         if (plan.problems.isNotEmpty() || result.problems.isNotEmpty()) throw ProgramResult(1)
     }
 
@@ -78,38 +83,55 @@ internal class BundleRestorer(
     private fun prepareTools(plan: RestorePlan) {
         val projects = plan.projects.map { plan.target.resolve(it.name) }
         val checks = checkTools(projects, system.inspect())
-        echo(renderTools(toolText, plan.target, checks))
+        echo(renderTools(toolText, layout, plan.target, checks))
         if (checks.none { it.state == ToolState.MISSING }) return
         // --yes 는 복원만 허락한 것이다. 설치는 따로 묻는다
-        if (input.interactive) ToolInstaller(toolText, system, input) { echo(it) }.install(plan.target, projects, yes = false) else echo(toolText.installHint)
+        if (input.interactive) {
+            ToolInstaller(toolText, layout, system, input) { echo(it) }.install(plan.target, projects, yes = false)
+            echo("")
+        } else {
+            echo("${layout.paragraph(toolText.installHint)}\n")
+        }
     }
 
-    private fun echo(message: String, err: Boolean = false) = command.echo(message, err = err)
+    private fun echo(message: String) = command.echo(message)
+
+    private fun progress(message: String) = command.echo(message, err = true)
 
     private fun stop(message: String): Nothing {
-        echo(message, err = true)
+        progress(layout.paragraph(message))
         throw ProgramResult(1)
     }
 
     /** [3] 묶음의 내용과 묶을 때 빠진 것 */
-    private fun render(contents: BundleContents) = buildString {
-        appendLine(text.contents(contents.projects.size, contents.projects.sumOf { it.files }, formatSize(contents.projects.sumOf { it.bytes })))
-        wrap(contents.projects.map { printable(it.name) }).forEach { appendLine("    $it") }
-        contents.notes.groupBy({ it.second }, { it.first }).toSortedMap(compareByDescending<NoteKind> { it.lost }.thenBy { it })
-            .forEach { (kind, paths) -> appendGroup(text.note(kind), paths) }
+    private fun render(contents: BundleContents): String {
+        val notes = contents.notes.groupBy({ it.second }, { it.first })
+        fun group(kind: NoteKind, mark: String) = notes[kind]?.let { paths ->
+            // 다시 만들 수 있는 것은 많고 이름이 되풀이되므로 이름마다 센다
+            val names = if (kind == NoteKind.REGENERATED) counted(paths.map { it.substringAfterLast('/') }) else paths
+            layout.group(mark, text.note(kind), names.map(::printable), paths.size)
+        }
+        val inside = listOfNotNull(
+            contents.projects.map { printable(it.name) }.takeIf { it.isNotEmpty() }?.let { layout.items(layout.good, it) },
+            group(NoteKind.GIT_ELSEWHERE, layout.caution),
+        )
+        val lost = NoteKind.entries.filter { it.lost }.mapNotNull { group(it, layout.danger) }
+        val absent = listOfNotNull(group(NoteKind.SECRET, layout.caution)) +
+            listOf(NoteKind.JUNCTION, NoteKind.SPECIAL, NoteKind.REGENERATED).mapNotNull { group(it, layout.minor) }
+        return listOfNotNull(
+            layout.title(text.contents(contents.projects.size, contents.projects.sumOf { it.files }, formatSize(contents.projects.sumOf { it.bytes }))),
+            inside.joinToString("\n").takeIf { it.isNotEmpty() },
+            layout.section(text.lostTitle, lost),
+            layout.section(text.absentTitle, absent),
+        ).joinToString("\n\n", postfix = "\n")
     }
 
     /** [4] 복원할 것과 건너뛸 것 */
-    private fun render(plan: RestorePlan) = buildString {
-        appendLine(text.plan(plan.projects.size, plan.projects.sumOf { it.files }, formatSize(plan.projects.sumOf { it.bytes }), plan.target.pathString))
-        appendProblems(plan.problems)
+    private fun render(plan: RestorePlan): String {
+        val title = text.plan(plan.projects.size, plan.projects.sumOf { it.files }, formatSize(plan.projects.sumOf { it.bytes }), plan.target.pathString)
+        return (listOf(layout.title(title)) + problems(plan.problems)).joinToString("\n", postfix = "\n")
     }
 
-    private fun StringBuilder.appendProblems(problems: List<RestoreProblem>) =
-        problems.groupBy({ it.kind }, { it.path }).toSortedMap().forEach { (kind, paths) -> appendGroup(text.problem(kind), paths) }
-
-    private fun StringBuilder.appendGroup(title: String, paths: List<String>) {
-        appendLine().appendLine("$title (${paths.size})")
-        wrap(paths.map(::printable)).forEach { appendLine("    $it") }
-    }
+    private fun problems(problems: List<RestoreProblem>) =
+        problems.groupBy({ it.kind }, { it.path }).toSortedMap().mapNotNull { (kind, paths) -> layout.group(layout.caution, text.problem(kind), paths.map(::printable)) }
 }

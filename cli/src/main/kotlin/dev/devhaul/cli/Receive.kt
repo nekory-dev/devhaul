@@ -19,6 +19,7 @@ import dev.devhaul.core.transfer.parseAddress
 import dev.devhaul.core.transfer.parseTransferCode
 import java.io.IOException
 import java.net.ConnectException
+import java.nio.charset.Charset
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.pathString
@@ -32,10 +33,11 @@ class Receive(
     messages: Messages,
     private val input: UserInput = ConsoleInput,
     system: ToolSystem = ToolSystem(),
+    charset: Charset = System.out.charset(),
 ) : CliktCommand(name = "receive") {
     private val text = messages.transfer
     private val unpackText = messages.unpack
-    private val restorer = BundleRestorer(this, messages, input, system)
+    private val restorer = BundleRestorer(this, messages, input, system, charset)
 
     private val address by argument("address").help(text.addressHelp)
     private val to by option("--to", help = unpackText.toHelp).path(canBeFile = false)

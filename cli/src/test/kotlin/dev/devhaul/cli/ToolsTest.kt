@@ -31,7 +31,7 @@ class ToolsTest {
     }
 
     private fun tools(vararg args: String, input: UserInput = Answer(null), system: ToolSystem = ToolSystem({ installed }, { FakeManager }, { 0 })) =
-        Tools(Korean, input, system).test(listOf(root.pathString) + args)
+        Tools(Korean, input, system, Charsets.UTF_8).test(listOf(root.pathString) + args)
 
     @Test
     fun `허락한 뒤에만 설치하고 정말 있는지 다시 확인한다`() {
@@ -52,7 +52,7 @@ class ToolsTest {
         val result = install(Answer("y"), works = true)
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "    get jdk-21")
-        assertContains(result.stdout, "[있음] JDK 21")
+        assertContains(result.stdout, "● JDK 21  있음")
     }
 
     @Test
@@ -75,7 +75,7 @@ class ToolsTest {
         ).forEach { (path, text) -> root.resolve(path).createParentDirectories().writeText(text) }
         val result = tools()
         assertEquals(0, result.statusCode, result.output)
-        assertContains(result.stdout, "[없음] JDK 21\n    shop\n[있음] JDK 25\n    blog\n[있음] Node.js >=20\n    web")
+        assertContains(result.stdout, "  × JDK 21  없음\n      shop\n  ● JDK 25  있음\n      blog\n  ● Node.js >=20  있음\n      web")
     }
 
     @Test
