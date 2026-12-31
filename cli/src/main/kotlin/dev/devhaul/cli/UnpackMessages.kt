@@ -18,7 +18,11 @@ interface UnpackMessages {
     val newer: String
 
     fun contents(projects: Int, files: Int, size: String): String
+
+    /** 왜 없는지. 묶음에 없다는 말은 제목에 있다 */
     fun note(kind: NoteKind): String
+    val absentTitle: String
+    val lostTitle: String
     val preview: String
     fun plan(projects: Int, files: Int, size: String, target: String): String
     fun problem(kind: RestoreProblemKind): String
@@ -54,14 +58,17 @@ object EnglishUnpack : UnpackMessages {
         "The bundle is intact: ${count(projects, "project")}, ${count(files, "file")}, $size"
 
     override fun note(kind: NoteKind) = when (kind) {
-        NoteKind.REGENERATED -> "Not in the bundle, can be recreated"
-        NoteKind.SECRET -> "Not in the bundle, secret file"
-        NoteKind.JUNCTION -> "Not in the bundle, junction to another folder"
-        NoteKind.GIT_ELSEWHERE -> "In the bundle, but Git will not work there because its Git data was in another folder"
-        NoteKind.SPECIAL -> "Not in the bundle, not a regular file"
-        NoteKind.UNREADABLE -> "MISSING from the bundle, could not be opened on the old computer"
-        NoteKind.GIT_FAILED -> "MISSING from the bundle, git could not read this repository"
+        NoteKind.REGENERATED -> "Can be recreated"
+        NoteKind.SECRET -> "Secret files"
+        NoteKind.JUNCTION -> "Junctions to another folder"
+        NoteKind.GIT_ELSEWHERE -> "Git will not work there, because its Git data was in another folder"
+        NoteKind.SPECIAL -> "Not regular files"
+        NoteKind.UNREADABLE -> "Could not be opened on the old computer"
+        NoteKind.GIT_FAILED -> "Git could not read this repository"
     }
+
+    override val absentTitle = "Not in the bundle"
+    override val lostTitle = "MISSING from the bundle"
 
     override val preview = "Nothing was written. To restore, add --to <folder>."
     override fun plan(projects: Int, files: Int, size: String, target: String) =
@@ -111,14 +118,17 @@ object KoreanUnpack : UnpackMessages {
     override fun contents(projects: Int, files: Int, size: String) = "묶음에 이상이 없다: 프로젝트 ${projects}개, 파일 ${files}개, $size"
 
     override fun note(kind: NoteKind) = when (kind) {
-        NoteKind.REGENERATED -> "묶음에 없음. 다시 만들 수 있음"
-        NoteKind.SECRET -> "묶음에 없음. 비밀 파일"
-        NoteKind.JUNCTION -> "묶음에 없음. 다른 폴더로 이어지는 정션"
-        NoteKind.GIT_ELSEWHERE -> "묶음에 있지만 Git 정보가 다른 폴더에 있었으므로 여기서 Git 을 쓸 수 없음"
-        NoteKind.SPECIAL -> "묶음에 없음. 일반 파일이 아님"
-        NoteKind.UNREADABLE -> "묶음에서 빠짐. 옛 컴퓨터에서 열 수 없었음"
-        NoteKind.GIT_FAILED -> "묶음에서 빠짐. git 으로 이 저장소를 읽을 수 없었음"
+        NoteKind.REGENERATED -> "다시 만들 수 있음"
+        NoteKind.SECRET -> "비밀 파일"
+        NoteKind.JUNCTION -> "다른 폴더로 이어지는 정션"
+        NoteKind.GIT_ELSEWHERE -> "Git 정보가 다른 폴더에 있었으므로 여기서 Git 을 쓸 수 없음"
+        NoteKind.SPECIAL -> "일반 파일이 아님"
+        NoteKind.UNREADABLE -> "옛 컴퓨터에서 열 수 없었음"
+        NoteKind.GIT_FAILED -> "git 으로 이 저장소를 읽을 수 없었음"
     }
+
+    override val absentTitle = "묶음에 없는 것"
+    override val lostTitle = "묶음에 담지 못한 것"
 
     override val preview = "아무것도 쓰지 않았다. 복원하려면 --to <폴더> 를 붙인다."
     override fun plan(projects: Int, files: Int, size: String, target: String) = "$target 에 복원할 것: 프로젝트 ${projects}개, 파일 ${files}개, $size"

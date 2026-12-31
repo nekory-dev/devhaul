@@ -29,7 +29,7 @@ class VerifyTest {
     private val started = mutableListOf<Boolean>()
 
     private fun verify(input: UserInput, vararg args: String, result: StepResult = StepResult(Step.BUILD, StepState.PASSED)) =
-        Verify(Korean, input) { _, start, _ ->
+        Verify(Korean, input, Charsets.UTF_8) { _, start, _ ->
             started += start
             listOf(result)
         }.test(listOf(root.pathString) + args)
@@ -57,7 +57,7 @@ class VerifyTest {
         val command = listOf(root.toRealPath().resolve("shop/gradlew.bat").pathString, "assemble")
         val result = verify(Answers("y", "n"), result = StepResult(Step.BUILD, StepState.FAILED, command, listOf(Cause(CauseKind.DATABASE))))
         assertEquals(1, result.statusCode)
-        assertContains(result.stdout, "[실패] 빌드")
+        assertContains(result.stdout, "× 빌드  실패")
         assertContains(result.stdout, "DB 를 쓰지 못했다")
         assertContains(result.stdout, "gradlew.bat assemble")
         assertTrue(root.pathString !in result.stdout)
