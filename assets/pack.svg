@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 360" width="880" height="360" role="img" aria-labelledby="title">
+  <title id="title">devhaul pack shows a list to choose projects and secret files from</title>
+  <rect width="880" height="360" rx="10" fill="#0f1b1e"/>
+  <path d="M0 40V10A10 10 0 0 1 10 0H870A10 10 0 0 1 880 10V40Z" fill="#1a2b2f"/>
+  <circle cx="22" cy="20" r="6" fill="#3d5358"/>
+  <circle cx="42" cy="20" r="6" fill="#3d5358"/>
+  <circle cx="62" cy="20" r="6" fill="#3d5358"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#dbe7e8" xml:space="preserve">
+    <text x="24" y="72" fill="#4fd1c5" style="white-space:pre">&gt; devhaul pack projects</text>
+    <text x="24" y="104" style="white-space:pre"><tspan font-weight="700">Choose what to pack</tspan></text>
+    <text x="24" y="146" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> blog            28.2 KB</tspan></text>
+    <text x="24" y="167" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> bootcamp-week1     11 B</tspan></text>
+    <text x="24" y="188" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> bootcamp-week2     11 B</tspan></text>
+    <text x="24" y="209" style="white-space:pre"><tspan fill="#8ba3a7">  ○ old-homework       11 B</tspan></text>
+    <text x="24" y="230" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> shop-api        28.6 KB</tspan></text>
+    <text x="24" y="251" style="white-space:pre"><tspan fill="#4fd1c5">&gt;     </tspan><tspan fill="#56d364">●</tspan><tspan fill="#4fd1c5" font-weight="700"> .env            7 B  secret file</tspan></text>
+    <text x="24" y="272" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> study-board     27.2 KB</tspan></text>
+    <text x="24" y="314" style="white-space:pre"><tspan>  Selected: 5 of 6 projects, 1 of 1 secret file, 84.1 KB</tspan></text>
+    <text x="24" y="335" style="white-space:pre"><tspan fill="#8ba3a7">  ↑↓ move   Space select   A all   Enter continue   Esc cancel</tspan></text>
+  </g>
+</svg>
