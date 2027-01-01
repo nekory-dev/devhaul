@@ -40,18 +40,17 @@ class AmountMenuTest {
     private fun paths(vararg names: String) = names.map(root::resolve).toSet()
 
     @Test
-    fun `안전한 것에서 시작하고 커서를 옮기면 두고 갈 것이 바뀐다`() {
+    fun `안전한 것에서 시작하고 커서를 옮기면 자리는 그대로이고 기호만 바뀐다`() {
         val menu = menu()
         assertEquals(paths("practice", "shop"), menu.picked)
         assertContains(menu.text(), "> ● Play it safe     2 projects, 2.0 KB")
-        assertContains(menu.text(), "Leaving (1)\n    blog  last commit 2026-01-15  on the remote")
+        assertContains(menu.text(), "  ○ blog      1.0 KB  last commit 2026-01-15  on the remote\n  ● practice  1.0 KB\n  ● shop      1.0 KB\n\n  Taking (2)   Leaving (1)")
         menu.press("ArrowDown")
         assertEquals(paths("shop"), menu.picked)
-        // 이 컴퓨터에만 있는 것을 먼저 보여 준다
-        assertContains(menu.text(), "Leaving (2)\n    practice  last changed 2026-01-15  only on this computer\n    blog ")
+        assertContains(menu.text(), "on the remote\n  ○ practice  1.0 KB  last changed 2026-01-15  only on this computer\n  ● shop")
         menu.press("ArrowDown")
         assertEquals(paths("blog", "practice", "shop"), menu.picked)
-        assertContains(menu.text(), "Leaving nothing")
+        assertContains(menu.text(), "  ● blog      1.0 KB\n  ● practice  1.0 KB\n  ● shop")
         assertEquals(Screen.Next.DONE, menu.press("Enter"))
         assertEquals(Screen.Next.CANCEL, menu.press("Escape"))
     }
@@ -68,8 +67,8 @@ class AmountMenuTest {
     }
 
     @Test
-    fun `창을 넘치지 않고 다 못 보여 주면 개수를 알린다`() {
-        val many = List(40) { status("project-with-a-long-name-$it", if (it % 2 == 0) Whereabouts.ON_REMOTE else Whereabouts.ONLY_HERE) }
+    fun `창을 넘치지 않고 다 못 보여 주면 바뀌는 것부터 보여 주고 개수를 알린다`() {
+        val many = List(20) { status("recent-$it", Whereabouts.ONLY_HERE, now) } + List(40) { status("project-with-a-long-name-$it", if (it % 2 == 0) Whereabouts.ON_REMOTE else Whereabouts.ONLY_HERE) }
         val menu = menu(many)
         repeat(3) {
             for (width in listOf(30, 60, 90)) for (height in listOf(8, 14, 24, 60)) {
@@ -81,9 +80,10 @@ class AmountMenuTest {
         }
         menu.press("ArrowDown")
         val shown = menu.text(90, 24)
-        val rows = shown.lines().count { "only on this computer" in it || "on the remote" in it && "last" in it }
+        val rows = shown.lines().count { "○ project" in it }
+        assertTrue(rows > 0 && "recent" !in shown, shown)
         assertContains(shown, "Leaving (40)")
-        assertContains(shown, "and ${40 - rows} more")
+        assertContains(shown, "and ${60 - rows} more")
     }
 
     @Test

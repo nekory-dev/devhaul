@@ -15,21 +15,27 @@ import java.nio.charset.Charset
 import java.nio.file.Path
 
 /**
- * 얼마나 가져갈지 고르는 화면. 커서가 있는 추천으로 무엇을 가져가고 두고 가는지 바로 보여 준다.
+ * 얼마나 가져갈지 고르는 화면. 커서를 옮기면 프로젝트마다 가져갈지 두고 갈지가 바로 바뀐다.
  * - [picked] 는 가져갈 프로젝트. 이어지는 목록에서 바꿀 수 있다
  *
  * @param named 사용자가 비밀 파일을 묶으라고 한 프로젝트. 두고 가라고 하지 않는다
  */
-class AmountMenu(private val root: Path, plan: PackPlan, advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
+class AmountMenu(root: Path, plan: PackPlan, advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
     Screen<Set<Path>> {
     private class Option(val amount: Amount, val taking: List<Path>, val leaving: List<ProjectStatus>, val size: Long)
 
+    private class Row(val path: Path, val name: String, val size: String)
+
+    private val bytes = plan.projects.associateWith { project -> plan.files.filter { it.path.startsWith(project) }.sumOf { it.size } }
+    private val rows = plan.projects.map { Row(it, displayName(root, it), formatSize(bytes.getValue(it))) }
+    private val names = rows.maxOf { cellWidth(it.name) }
+    private val sizes = rows.maxOf { it.size.length }
     private val options = Amount.entries.map { amount ->
-        val leaving = advice.leaving(amount).filter { it.path !in named }.sortedWith(compareBy({ it.place }, { it.lastWorked }))
+        val leaving = advice.leaving(amount).filter { it.path !in named }
         val taking = plan.projects - leaving.map { it.path }.toSet()
-        val size = plan.files.filter { file -> leaving.none { file.path.startsWith(it.path) } }.sumOf { it.size }
-        Option(amount, taking, leaving, size)
+        Option(amount, taking, leaving, taking.sumOf(bytes::getValue))
     }
+    private val changing = options.flatMap { it.leaving }.map { it.path }.toSet()
     private val marks = marksFor(charset)
     private val arrows = arrowsFor(charset)
     private var cursor = 0
@@ -53,21 +59,19 @@ class AmountMenu(private val root: Path, plan: PackPlan, advice: Advice, named: 
 
     /**
      * [2] 창에 들어가는 만큼 그림
-     * - 창이 낮으면 설명과 가져갈 것을 빼고, 두고 갈 것을 먼저 보여 줌
-     * - 다 못 보여 주면 남은 개수를 알림
+     * - 프로젝트의 자리는 그대로 두고, 커서를 옮기면 기호와 색만 바뀜
+     * - 창이 낮으면 설명을 빼고 프로젝트를 먼저 보여 줌
      */
     override fun lines(width: Int, height: Int): List<String> {
         val option = options[cursor]
         val head = listOf(bold(fit(text.amountTitle, width)), "") + options.map { draw(it, width) } + ""
         val help = foldWords(text.amountHelp(option.amount, Advice.UNTOUCHED.toDays()), width - 2).map { gray(fit("  $it", width)) } + ""
-        val names = option.taking.joinToString(", ") { displayName(root, it) }
-        val taking = listOf(fit("  ${text.taking(option.taking.size)}", width), gray(fit("    $names", width)), "")
-        val keys = listOf("", gray(fit("  ${text.moveKeys(arrows)}   ${text.pickEndKeys}", width)))
+        val count = listOf("", fit("  ${text.taking(option.taking.size)}   ${text.leaving(option.leaving.size)}", width))
+        val keys = gray(fit("  ${text.moveKeys(arrows)}   ${text.pickEndKeys}", width))
         val limit = height - 1
-        val needed = head.size + keys.size + 1 + option.leaving.size.coerceAtMost(3)
-        val middle = if (needed + help.size + taking.size <= limit) help + taking else emptyList()
-        val room = (limit - head.size - middle.size - keys.size - 1).coerceAtLeast(0)
-        return (head + middle + leaving(option.leaving, room, width) + keys).take(limit)
+        val free = limit - head.size - count.size - 1
+        val middle = if (free - help.size >= rows.size.coerceAtMost(MIN_ROWS)) help else emptyList()
+        return (head + middle + projects(option, (free - middle.size).coerceAtLeast(0), width) + count + keys).take(limit)
     }
 
     private fun draw(option: Option, width: Int): String {
@@ -78,21 +82,27 @@ class AmountMenu(private val root: Path, plan: PackPlan, advice: Advice, named: 
         return if (here) brightCyan("> ") + brightGreen(marks.danger) + bold(brightCyan(rest)) else "  ${marks.caution}$rest"
     }
 
-    /** [3] 두고 갈 것. 이 컴퓨터에만 있는 것부터, 그 안에서는 오래된 것부터 */
-    private fun leaving(projects: List<ProjectStatus>, room: Int, width: Int): List<String> {
-        if (projects.isEmpty()) return listOf(fit("  ${text.leavingNothing}", width))
-        val shown = if (projects.size <= room) projects else projects.take((room - 1).coerceAtLeast(0))
-        val names = shown.maxOfOrNull { cellWidth(displayName(root, it.path)) } ?: 0
-        val dates = shown.maxOfOrNull { cellWidth(text.worked(it)) } ?: 0
-        val rows = shown.map {
-            val name = displayName(root, it.path)
-            val worked = text.worked(it)
-            val before = fit("    $name${" ".repeat(names - cellWidth(name))}  $worked${" ".repeat(dates - cellWidth(worked))}  ", width)
-            val place = fit(text.place(it.place), width - cellWidth(before))
-            before + if (it.place == Whereabouts.ON_REMOTE) gray(place) else brightRed(place)
-        }
-        val more = if (shown.size < projects.size) listOf(gray(fit("    ${text.more(projects.size - shown.size)}", width))) else emptyList()
-        return listOf(fit("  ${text.leaving(projects.size)}", width)) + rows + more
+    /**
+     * [3] 프로젝트마다 가져갈지. 이어지는 목록과 같은 모양
+     * - 다 못 보여 주면 추천에 따라 바뀌는 것을 앞에 두고, 나머지는 개수만 알림
+     */
+    private fun projects(option: Option, room: Int, width: Int): List<String> {
+        if (rows.size <= room) return rows.map { draw(it, option, width) }
+        val shown = rows.sortedBy { it.path !in changing }.take((room - 1).coerceAtLeast(0))
+        return shown.map { draw(it, option, width) } + gray(fit("    ${text.more(rows.size - shown.size)}", width))
+    }
+
+    private fun draw(row: Row, option: Option, width: Int): String {
+        val line = " ${row.name}${" ".repeat(names - cellWidth(row.name))}  ${row.size.padStart(sizes)}"
+        val left = option.leaving.firstOrNull { it.path == row.path } ?: return "  ${brightGreen(marks.danger)}${fit(line, width - 3)}"
+        val before = fit("  ${marks.caution}$line  ${text.worked(left)}  ", width)
+        val place = fit(text.place(left.place), width - cellWidth(before))
+        return gray(before) + if (left.place == Whereabouts.ON_REMOTE) gray(place) else brightRed(place)
+    }
+
+    private companion object {
+        /** 설명보다 먼저 보여 줄 프로젝트의 수 */
+        const val MIN_ROWS = 5
     }
 }
 
