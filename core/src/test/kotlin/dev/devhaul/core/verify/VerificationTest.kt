@@ -2,7 +2,9 @@ package dev.devhaul.core.verify
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import java.time.Duration
+import java.time.Instant
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import java.util.jar.Manifest
@@ -14,6 +16,7 @@ import kotlin.io.path.outputStream
 import kotlin.io.path.pathString
 import kotlin.io.path.readBytes
 import kotlin.io.path.readText
+import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,7 +101,10 @@ class VerificationTest {
     @Test
     fun `시험이 실패한 까닭을 결과 파일에서 찾는다`() {
         val target = project("db", test = 1)
-        target.folder.resolve("build/test-results/test/T.xml").createParentDirectories().writeText("<failure>Communications link failure</failure>")
+        val report = target.folder.resolve("build/test-results/test/T.xml").createParentDirectories()
+        report.writeText("<failure>Communications link failure</failure>")
+        // 컴퓨터가 바빠 늦게 시작해도 이번 결과로 보이게 한다
+        report.setLastModifiedTime(FileTime.from(Instant.now() + Duration.ofMinutes(5)))
         val results = verify(target, start = false)
         assertEquals(StepState.FAILED, results.last().state)
         assertEquals(listOf(Cause(CauseKind.DATABASE)), results.last().causes)

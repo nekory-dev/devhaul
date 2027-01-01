@@ -5,6 +5,7 @@ import dev.devhaul.core.pack.Advice
 import dev.devhaul.core.pack.PackFile
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.ProjectStatus
+import dev.devhaul.core.pack.SecretFile
 import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
@@ -29,9 +30,9 @@ class AmountMenuTest {
         status("shop", Whereabouts.ONLY_HERE, now),
     )
 
-    private fun menu(statuses: List<ProjectStatus> = this.statuses, named: Set<Path> = emptySet(), charset: Charset = Charsets.UTF_8): AmountMenu {
+    private fun menu(statuses: List<ProjectStatus> = this.statuses, named: Set<Path> = emptySet(), charset: Charset = Charsets.UTF_8, secrets: List<SecretFile> = emptyList()): AmountMenu {
         val paths = statuses.map { it.path }
-        val plan = PackPlan(root, paths, paths.map { PackFile(it.resolve("a"), 1024) }, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        val plan = PackPlan(root, paths, paths.map { PackFile(it.resolve("a"), 1024) }, emptyList(), emptyList(), secrets, emptyList(), emptyList())
         return AmountMenu(root, plan, Advice(statuses, now), named, EnglishPack, charset)
     }
 
@@ -58,6 +59,13 @@ class AmountMenuTest {
     @Test
     fun `비밀 파일을 묶으라고 한 프로젝트는 두고 가라고 하지 않는다`() {
         assertTrue(menu(named = paths("blog")).picked.containsAll(paths("blog")))
+    }
+
+    @Test
+    fun `비밀 파일은 다음 화면에서 고른다고 알린다`() {
+        val menu = menu(secrets = listOf("blog", "practice", "shop").map { SecretFile(root.resolve("$it/.env"), 1, 0, bulk = true) })
+        assertContains(menu.text(), "You choose 2 secret files on the next screen")
+        assertFalse("secret" in menu().text())
     }
 
     @Test

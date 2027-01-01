@@ -54,6 +54,7 @@ interface PackMessages {
     fun amountSize(projects: Int, size: String): String
     fun taking(projects: Int): String
     fun leaving(projects: Int): String
+    fun secretsLater(count: Int): String
     fun moveKeys(arrows: String?): String
     fun place(place: Whereabouts): String
     fun lastCommit(date: String): String
@@ -160,6 +161,7 @@ object EnglishPack : PackMessages {
     override fun amountSize(projects: Int, size: String) = "${count(projects, "project")}, $size"
     override fun taking(projects: Int) = "Taking ($projects)"
     override fun leaving(projects: Int) = "Leaving ($projects)"
+    override fun secretsLater(count: Int) = "You choose ${count(count, "secret file")} on the next screen"
     override fun moveKeys(arrows: String?) = "${arrows ?: "Up/Down"} move"
     override fun place(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "only on this computer"
@@ -280,6 +282,7 @@ object KoreanPack : PackMessages {
     override fun amountSize(projects: Int, size: String) = "프로젝트 ${projects}개, $size"
     override fun taking(projects: Int) = "가져감 ($projects)"
     override fun leaving(projects: Int) = "두고 감 ($projects)"
+    override fun secretsLater(count: Int) = "비밀 파일 ${count}개는 다음 화면에서 고른다"
     override fun moveKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 이동"
     override fun place(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "이 컴퓨터에만 있음"

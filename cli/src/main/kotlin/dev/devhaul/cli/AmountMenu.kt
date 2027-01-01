@@ -20,7 +20,7 @@ import java.nio.file.Path
  *
  * @param named 사용자가 비밀 파일을 묶으라고 한 프로젝트. 두고 가라고 하지 않는다
  */
-class AmountMenu(root: Path, plan: PackPlan, advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
+class AmountMenu(root: Path, private val plan: PackPlan, advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
     Screen<Set<Path>> {
     private class Option(val amount: Amount, val taking: List<Path>, val leaving: List<ProjectStatus>, val size: Long)
 
@@ -66,12 +66,18 @@ class AmountMenu(root: Path, plan: PackPlan, advice: Advice, named: Set<Path>, p
         val option = options[cursor]
         val head = listOf(bold(fit(text.amountTitle, width)), "") + options.map { draw(it, width) } + ""
         val help = foldWords(text.amountHelp(option.amount, Advice.UNTOUCHED.toDays()), width - 2).map { gray(fit("  $it", width)) } + ""
-        val count = listOf("", fit("  ${text.taking(option.taking.size)}   ${text.leaving(option.leaving.size)}", width))
+        val count = listOf("", fit("  ${text.taking(option.taking.size)}   ${text.leaving(option.leaving.size)}", width)) + secretsLater(option, width)
         val keys = gray(fit("  ${text.moveKeys(arrows)}   ${text.pickEndKeys}", width))
         val limit = height - 1
         val free = limit - head.size - count.size - 1
         val middle = if (free - help.size >= rows.size.coerceAtMost(MIN_ROWS)) help else emptyList()
         return (head + middle + projects(option, (free - middle.size).coerceAtLeast(0), width) + count + keys).take(limit)
+    }
+
+    /** 비밀 파일은 여기서 고르지 않는다. 전부를 골라도 들어가지 않으므로 알려 줌 */
+    private fun secretsLater(option: Option, width: Int): List<String> {
+        val secrets = plan.secrets.count { secret -> option.taking.any { secret.path.startsWith(it) } }
+        return if (secrets == 0) emptyList() else listOf(gray(fit("  ${text.secretsLater(secrets)}", width)))
     }
 
     private fun draw(option: Option, width: Int): String {

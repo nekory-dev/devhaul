@@ -63,7 +63,7 @@ class MessagesTest {
         listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
             listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
             listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B")) +
-            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
+            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), secretsLater(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
             Amount.entries.flatMap { listOf(amount(it), amountHelp(it, 30)) } + Whereabouts.entries.flatMap { listOf(place(it), leftBehind(it)) } +
             listOf(confirmNeeded, cancelled, previewHelp, askFolder, noFolder, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
             listOf(packing("a"), verifying, done("a", 1, "1 B"), keepPassword, changed("a"), destinationInside("a"), failed("a"), verifyFailed) +
