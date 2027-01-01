@@ -3,10 +3,12 @@ package dev.devhaul.cli
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.TextColors.brightCyan
 import com.github.ajalt.mordant.rendering.TextColors.brightGreen
+import com.github.ajalt.mordant.rendering.TextColors.brightRed
 import com.github.ajalt.mordant.rendering.TextColors.gray
 import com.github.ajalt.mordant.rendering.TextStyles.bold
 import dev.devhaul.core.pack.Advice
 import dev.devhaul.core.pack.PackPlan
+import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
 
@@ -17,29 +19,26 @@ data class Picked(val projects: Set<Path>, val secrets: Set<Path>)
  * 묶을 프로젝트와 비밀 파일을 고르는 목록. 화면이나 키보드를 직접 다루지 않는다.
  * - 프로젝트는 [taking] 만, 비밀 파일은 [chosen] 만 고른 채로 시작한다
  * - 비밀 파일은 한꺼번에 고를 수 없다
- * - 프로젝트마다 필요해 보이는지를, 고르지 않은 것에는 다시 구할 수 있는지도 적는다
- * - 그렇게 본 이유는 커서가 있는 프로젝트의 것만 아래에 적는다
+ * - 두고 가기로 한 것을 맨 위에 둔다. 고르는 동안 자리는 바뀌지 않는다
+ * - 필요해 보이는지와 이유는 따로 여는 화면에 있다
  */
 class PickList(
     private val root: Path,
     plan: PackPlan,
     chosen: Set<Path>,
     private val text: PackMessages,
-    charset: Charset,
+    private val charset: Charset,
     taking: Set<Path> = plan.projects.toSet(),
     private val advice: Advice? = null,
 ) : Screen<Picked> {
-    private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String, val mark: String = "") {
+    private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String = "") {
         val isProject get() = path == project
         val label get() = if (isProject) name else INDENT + name
     }
 
-    private val rows = plan.projects.flatMap { project ->
+    private val rows = plan.projects.sortedBy { it in taking }.flatMap { project ->
         val size = plan.files.filter { it.path.startsWith(project) }.sumOf { it.size }
-        val status = status(project)
-        val place = status?.let { text.place(it.place) }.orEmpty()
-        val mark = status?.let { text.mark(advice!!.mark(it)) }.orEmpty()
-        listOf(Row(project, project, displayName(root, project), size, place, mark)) +
+        listOf(Row(project, project, displayName(root, project), size)) +
             plan.secrets.filter { it.path.startsWith(project) }.map {
                 Row(it.path, project, displayName(project, it.path), it.size, if (it.bulk) text.pickSecret else text.pickKey)
             }
@@ -52,8 +51,7 @@ class PickList(
     private val sizes = rows.maxOf { formatSize(it.size).length }
     private var cursor = 0
     private var top = 0
-
-    private fun status(project: Path) = advice?.projects?.firstOrNull { it.path == project }
+    private var reasons: ReasonsScreen? = null
 
     override val picked get() = Picked(projects.toSet(), secrets.toSet())
 
@@ -63,6 +61,10 @@ class PickList(
     /** [1] 누른 키를 반영하고 이어서 할 일을 알림 */
     override fun press(event: KeyboardEvent): Screen.Next {
         if (event.ctrl) return if (event.key == "c") Screen.Next.CANCEL else Screen.Next.CONTINUE
+        reasons?.let {
+            if (it.press(event) == Screen.Next.CANCEL) reasons = null
+            return Screen.Next.CONTINUE
+        }
         when (event.key) {
             "ArrowUp" -> cursor = (cursor - 1).mod(rows.size)
             "ArrowDown" -> cursor = (cursor + 1).mod(rows.size)
@@ -71,6 +73,7 @@ class PickList(
             " " -> toggle(rows[cursor])
             // 한글 입력 상태에서 A 자리의 글자
             "a", "A", "ㅁ" -> toggleAll()
+            in REASON_KEYS -> reasons = advice?.let { ReasonsScreen(root, it, text, charset) }
             "Enter" -> if (projects.isNotEmpty()) return Screen.Next.DONE
             "Escape" -> return Screen.Next.CANCEL
         }
@@ -105,23 +108,22 @@ class PickList(
      * - 색을 못 보아도 알 수 있게 고른 것과 안 고른 것의 기호가 다름
      */
     override fun lines(width: Int, height: Int): List<String> {
+        reasons?.let { return it.lines(width, height) }
         // 창이 낮으면 안내보다 목록이 먼저다
         val keys = keys(width - 2).takeIf { height >= it.size + 8 }.orEmpty().map { gray("  $it") }
-        val why = status(rows[cursor].project)?.let { listOf(gray(fit("  ${displayName(root, it.path)}: ${text.reasons(it)}", width))) }
-            ?.takeIf { height >= keys.size + 9 }.orEmpty()
-        val room = (height - keys.size - why.size - 5).coerceIn(1, rows.size)
+        val lost = advice?.projects.orEmpty().count { it.path !in projects && it.place != Whereabouts.ON_REMOTE }
+        val loss = lossLines(text, lost, width).takeIf { height >= keys.size + it.size + 8 }.orEmpty()
+        val room = (height - keys.size - loss.size - 5).coerceIn(1, rows.size)
         top = top.coerceIn((cursor - room + 1).coerceAtLeast(0), cursor).coerceAtMost(rows.size - room)
         val names = rows.maxOf { cellWidth(it.label) }
         val shown = rows.subList(top, top + room).mapIndexed { index, row -> draw(row, top + index == cursor, names, width) }
         return listOf(bold(fit(text.pickTitle, width)), if (top > 0) MORE else "") + shown +
-            (if (top + room < rows.size) MORE else "") + why + fit("  ${count()}", width) + keys
+            (if (top + room < rows.size) MORE else "") + fit("  ${count()}", width) + loss + keys
     }
 
-    /** 한 줄에 다 못 쓰면 고르는 키와 끝내는 키로 나눔. 키와 그 뜻이 떨어지지 않게 하기 위해서임 */
     private fun keys(width: Int): List<String> {
-        val parts = listOf(text.pickKeys(arrows), text.pickEndKeys)
-        val line = parts.joinToString("   ")
-        return if (cellWidth(line) <= width) listOf(line) else parts.map { fit(it, width) }
+        val moving = if (advice == null) text.pickKeys(arrows) else text.pickKeys(arrows) + "   " + text.reasonsKey
+        return keyLines(listOf(moving, text.pickEndKeys), width)
     }
 
     private fun draw(row: Row, here: Boolean, names: Int, width: Int): String {
@@ -129,9 +131,11 @@ class PickList(
         val mark = if (selected) marks.first else marks.second
         val before = (if (here) "> " else "  ") + if (row.isProject) "" else INDENT
         val label = row.label.removePrefix(INDENT)
-        val note = if (row.isProject) listOf(row.note.takeIf { !selected }.orEmpty(), row.mark).filter { it.isNotEmpty() }.joinToString("  ") else row.note
-        val rest = " $label${" ".repeat(names - cellWidth(row.label))}  ${formatSize(row.size).padStart(sizes)}  $note".trimEnd()
-        val line = fit(rest, width - before.length - cellWidth(mark))
+        val indent = row.label.length - label.length
+        val room = width - before.length - 2
+        val body = " " + nameAndSize(label, formatSize(row.size), names - indent, sizes, room)
+        // 잘린 말은 다른 뜻으로 읽힐 수 있어, 다 들어갈 때만 적음
+        val line = if (row.note.isNotEmpty() && cellWidth(body + row.note) + 2 <= room) "$body  ${row.note}" else body
         return when {
             here -> brightCyan(before) + (if (selected) brightGreen(mark) else mark) + bold(brightCyan(line))
             selected -> before + brightGreen(mark) + line
@@ -150,3 +154,7 @@ class PickList(
         const val INDENT = "    "
     }
 }
+
+/** 두고 가면 잃을 수 있는 것이 있을 때의 경고. 프로젝트마다 적지 않고 한 번만 적음 */
+internal fun lossLines(text: PackMessages, count: Int, width: Int): List<String> =
+    if (count == 0) emptyList() else foldWords(text.lossCount(count), width - 2).map { brightRed(fit("  $it", width)) }

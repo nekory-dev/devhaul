@@ -45,18 +45,63 @@ class AmountMenuTest {
     fun `안전한 것에서 시작하고 커서를 옮기면 자리는 그대로이고 기호만 바뀐다`() {
         val menu = menu()
         assertEquals(paths("practice", "shop"), menu.picked)
-        assertContains(menu.text(130), "> ● Play it safe     2 projects, 2.0 KB")
-        assertContains(menu.text(130), "  ○ blog      1.0 KB  on the remote  looks unneeded  last commit 2026-01-15, 40 lines of code")
-        assertContains(menu.text(130), "  ● practice  1.0 KB  looks unneeded")
-        assertContains(menu.text(130), "  ● shop      1.0 KB  looks needed    last changed 2026-06-15, 2,000 lines of code, worked on 1 day\n\n  Taking (2)   Leaving (1)")
+        assertContains(menu.text(), "> ● Play it safe     2 projects, 2.0 KB")
+        assertContains(menu.text(), "  ○ blog      1.0 KB\n  ● practice  1.0 KB\n  ● shop      1.0 KB\n\n  Taking (2)   Leaving (1)")
+        assertFalse("could be lost" in menu.text())
         menu.press("ArrowDown")
         assertEquals(paths("shop"), menu.picked)
-        assertContains(menu.text(130), "  ○ practice  1.0 KB  only on this computer  looks unneeded")
+        assertContains(menu.text(), "  ○ blog      1.0 KB\n  ○ practice  1.0 KB\n  ● shop      1.0 KB\n\n  Taking (1)   Leaving (2)\n  1 of the projects left behind could be lost")
         menu.press("ArrowDown")
         assertEquals(paths("blog", "practice", "shop"), menu.picked)
-        assertContains(menu.text(130), "  ● practice  1.0 KB  looks unneeded")
+        assertContains(menu.text(), "  ● blog      1.0 KB\n  ● practice  1.0 KB")
         assertEquals(Screen.Next.DONE, menu.press("Enter"))
         assertEquals(Screen.Next.CANCEL, menu.press("Escape"))
+    }
+
+    @Test
+    fun `두고 갈 것을 맨 위에 둔다`() {
+        val menu = menu(listOf(status("a", Whereabouts.ONLY_HERE, now), status("b", Whereabouts.ONLY_HERE), status("c", Whereabouts.ONLY_HERE, now), status("d", Whereabouts.ON_REMOTE)))
+        repeat(3) {
+            assertEquals(listOf("d", "b", "a", "c"), Regex("(?m)^  [●○] (\\w) ").findAll(menu.text()).map { it.groupValues[1] }.toList())
+            menu.press("ArrowDown")
+        }
+    }
+
+    @Test
+    fun `이유는 따로 열고 닫으면 고르던 자리로 돌아온다`() {
+        val menu = menu()
+        menu.press("ArrowDown")
+        val before = menu.text()
+        assertFalse("looks" in before.substringAfter("blog"))
+        for (key in listOf("r", "ㄱ")) {
+            menu.press(key)
+            assertContains(menu.text(), "looks unneeded (2)\n  blog\n      on the remote, last commit 2026-01-15, 40 lines of code, worked on 1 day\n  practice\n")
+            assertContains(menu.text(), "looks needed (1)\n  shop\n      only on this computer, last changed 2026-06-15, 2,000 lines of code")
+            // 이유를 보는 동안의 Enter 나 Esc 는 닫기만 한다
+            assertEquals(Screen.Next.CONTINUE, menu.press(if (key == "r") "Escape" else "Enter"))
+            assertEquals(before, menu.text())
+        }
+        menu.press("r")
+        assertEquals(Screen.Next.CANCEL, menu.press(KeyboardEvent("c", ctrl = true)))
+    }
+
+    @Test
+    fun `이유는 자르지 않고 끝까지 넘겨 볼 수 있다`() {
+        val many = List(30) { status("group-with-a-long-name/project-with-a-long-name-$it", Whereabouts.ONLY_HERE) }
+        for (width in listOf(30, 72)) for (height in listOf(8, 24)) {
+            val menu = menu(many)
+            menu.press("r")
+            val seen = mutableListOf<String>()
+            repeat(300) {
+                val lines = menu.text(width, height).lines()
+                assertTrue(lines.size < height && lines.all { cellWidth(it) <= width }, lines.joinToString("\n"))
+                seen += lines
+                menu.press("ArrowDown")
+            }
+            val all = seen.joinToString("") { it.trim() }
+            assertTrue((0..29).all { "long-name-$it" in all }, "$width x $height")
+            assertContains(all, "worked on 1 day")
+        }
     }
 
     @Test
@@ -78,7 +123,7 @@ class AmountMenuTest {
     }
 
     @Test
-    fun `창을 넘치지 않고 다 못 보여 주면 바뀌는 것부터 보여 주고 개수를 알린다`() {
+    fun `창을 넘치지 않고 다 못 보여 주면 두고 갈 것부터 보여 주고 나머지는 넘겨 본다`() {
         val many = List(20) { status("recent-$it", Whereabouts.ONLY_HERE, now) } + List(40) { status("project-with-a-long-name-$it", if (it % 2 == 0) Whereabouts.ON_REMOTE else Whereabouts.ONLY_HERE) }
         val menu = menu(many)
         repeat(3) {
@@ -90,11 +135,21 @@ class AmountMenuTest {
             menu.press("ArrowDown")
         }
         menu.press("ArrowDown")
-        val shown = menu.text(90, 24)
-        val rows = shown.lines().count { "○ project" in it }
-        assertTrue(rows > 0 && "recent" !in shown, shown)
-        assertContains(shown, "Leaving (40)")
-        assertContains(shown, "and ${60 - rows} more")
+        val first = menu.text(90, 24)
+        assertTrue("○ project" in first && "recent" !in first, first)
+        assertContains(first, "Leaving (40)")
+        assertContains(first, "←→ scroll projects")
+        // 끝까지 넘기면 모두 보이고, 크기는 잘리지 않는다
+        val seen = mutableSetOf<String>()
+        repeat(60) {
+            seen += menu.text(40, 24).lines().filter { it.startsWith("  ●") || it.startsWith("  ○") }
+            menu.press("ArrowRight")
+        }
+        assertTrue(seen.filter { "KB" !in it }.all { "Play" in it || "Travel" in it || "Take" in it }, seen.joinToString("\n"))
+        assertContains(menu.text(90, 24), "/ 60")
+        assertContains(menu.text(90, 24), "recent-19 ")
+        repeat(60) { menu.press("ArrowLeft") }
+        assertEquals(first, menu.text(90, 24))
     }
 
     @Test
