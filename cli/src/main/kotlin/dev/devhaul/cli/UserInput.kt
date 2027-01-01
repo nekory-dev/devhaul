@@ -15,8 +15,8 @@ interface UserInput {
     /** 목록에서 고를 수 있는 터미널인지 */
     fun canPick(terminal: Terminal) = false
 
-    /** 목록에서 고르게 한다. 취소하면 null */
-    fun pick(list: PickList, terminal: Terminal): Picked? = list.picked
+    /** 화면에서 고르게 한다. 취소하면 null */
+    fun <T> pick(screen: Screen<T>, terminal: Terminal): T? = screen.picked
 }
 
 object ConsoleInput : UserInput {
@@ -34,5 +34,5 @@ object ConsoleInput : UserInput {
     /** 키를 하나씩 읽을 수 없는 터미널에서는 고르지 않고 옵션만 쓴다 */
     override fun canPick(terminal: Terminal) = interactive && terminal.enterRawModeOrNull()?.close() != null
 
-    override fun pick(list: PickList, terminal: Terminal) = list.show(terminal)
+    override fun <T> pick(screen: Screen<T>, terminal: Terminal) = screen.show(terminal)
 }

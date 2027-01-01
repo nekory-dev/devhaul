@@ -1,6 +1,7 @@
 package dev.devhaul.core.git
 
 import java.nio.file.Path
+import java.time.Instant
 
 /**
  * 어느 원격에도 없는 커밋.
@@ -38,3 +39,12 @@ fun findUnpushedCommits(repository: Path): UnpushedCommits {
         .map { (_, name) -> name }
     return UnpushedCommits(commits.size, branches, detachedHead = head in commits)
 }
+
+/** [2] 태그에만 있고 어느 원격 브랜치에도 없는 커밋이 있는지. 태그를 푸시했는지는 로컬에서 알 수 없어 있는 것으로 봄 */
+internal fun hasUnpushedTags(repository: Path): Boolean =
+    GitCommand(repository).lines("rev-list", "--max-count=1", "--tags", "--not", "--remotes").isNotEmpty()
+
+/** [3] 로컬 브랜치의 마지막 커밋 시각. 파일의 수정 시각은 복제하거나 브랜치를 바꿀 때마다 달라져 쓰지 않음 */
+internal fun lastLocalCommit(repository: Path): Instant? =
+    GitCommand(repository).lines("for-each-ref", "--sort=-committerdate", "--count=1", "--format=%(committerdate:unix)", "refs/heads")
+        .firstOrNull()?.toLongOrNull()?.let(Instant::ofEpochSecond)

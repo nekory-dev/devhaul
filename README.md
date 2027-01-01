@@ -81,7 +81,7 @@ devhaul unpack devhaul-2026-01-02-0304.haul   # new computer: asks where to rest
   <img src="assets/pack.svg" width="880" alt="The list that devhaul pack shows: five of six projects and one .env file are selected">
 </p>
 
-`pack` and `send` show this list. Move with the arrow keys and select with Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
+If you have old projects, `pack` and `send` first suggest what you could leave behind, and say what exists only on this computer. Then they show this list. Move with the arrow keys and select with Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
 ## Commands
 

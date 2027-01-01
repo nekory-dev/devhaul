@@ -53,7 +53,7 @@ private fun checkProject(path: Path): List<Finding> =
     listOf(Finding(path, Problem.ProjectWithoutGit)) + checkProjectSecrets(path)
 
 /** [3] 저장소를 동시에 진단. 결과는 저장소 순서대로 */
-private fun checkRepositories(paths: List<Path>, onProgress: (CheckProgress) -> Unit): List<Finding> {
+internal fun checkRepositories(paths: List<Path>, onProgress: (CheckProgress) -> Unit): List<Finding> {
     val checked = AtomicInteger()
     val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_PARALLEL)
     return Executors.newFixedThreadPool(threads).use { pool ->

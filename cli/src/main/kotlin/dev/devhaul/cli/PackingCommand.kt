@@ -15,7 +15,10 @@ import dev.devhaul.core.pack.DestinationInsideException
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.PackResult
+import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.SourceChangedException
+import dev.devhaul.core.pack.Whereabouts
+import dev.devhaul.core.pack.advise
 import dev.devhaul.core.pack.packBundle
 import dev.devhaul.core.pack.planPack
 import java.io.IOException
@@ -32,6 +35,7 @@ class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val 
 /**
  * 프로젝트를 골라 묶는 명령의 공통 부분. `pack` 과 `send` 가 함께 쓴다.
  * - 비밀 파일은 사용자가 고른 것만 묶는다
+ * - 두고 갈 프로젝트가 있으면 사용자가 승인해야 넘어간다
  */
 abstract class PackingCommand(
     name: String,
@@ -52,22 +56,52 @@ abstract class PackingCommand(
     /** [1] 묶을 것을 찾아 고르게 하고 보여 줌. 아무것도 쓰지 않음 */
     protected fun select(pick: Boolean): Selection {
         val root = directory.toRealPath()
-        val plan = planPack(root)
+        val plan = looking { planPack(root) }
         if (plan.projects.isEmpty()) {
             echo(text.nothingToPack)
             throw ProgramResult(1)
         }
         val secrets = selectSecrets(root, plan)
-        val list = PickList(root, plan, secrets, text, charset)
-        val selection = if (!pick || yes || list.trivial || !input.canPick(terminal)) {
-            Selection(root, plan, secrets)
-        } else {
+        val choosable = plan.projects.size + plan.secrets.size > 1
+        if (pick && !yes && choosable && input.canPick(terminal)) return choose(root, plan, secrets)
+        return Selection(root, plan, secrets).also { show(it, emptyList()) }
+    }
+
+    /**
+     * 추천을 보여 주고, 목록에서 바꾸게 하고, 두고 갈 것을 승인받음
+     * - 추천대로 해도 모두 가져가면 추천 화면을 건너뜀
+     * - 승인하지 않으면 고른 것을 그대로 두고 목록으로 돌아감
+     */
+    private fun choose(root: Path, plan: PackPlan, secrets: Set<Path>): Selection {
+        val advice = looking { advise(plan) }
+        val named = plan.projects.filter { project -> secrets.any { it.startsWith(project) } }.toSet()
+        val menu = AmountMenu(root, plan, advice, named, text, charset)
+        val taking = if (menu.trivial) plan.projects.toSet() else input.pick(menu, terminal) ?: stop(text.cancelled)
+        val list = PickList(root, plan, secrets, text, charset, taking, advice)
+        while (true) {
             val picked = input.pick(list, terminal) ?: stop(text.cancelled)
-            Selection(root, plan.only(picked.projects), picked.secrets, picked = true)
+            val selection = Selection(root, plan.only(picked.projects), picked.secrets, picked = true)
+            val leaving = advice.projects.filter { it.path !in picked.projects }
+            show(selection, leaving)
+            if (leaving.isEmpty() || approve(leaving)) return selection
         }
-        val leftOut = plan.projects - selection.plan.projects.toSet()
-        echo(PackScreen(text, selection, leftOut, charset, terminal.windowWidth()).render())
-        return selection
+    }
+
+    /** 프로젝트가 많으면 오래 걸리므로 살펴보는 중임을 보여 줌 */
+    private fun <T> looking(work: () -> T): T = ProgressLine(terminal, enabled = true, charset).use {
+        it.show(text.checkingProjects)
+        work()
+    }
+
+    private fun show(selection: Selection, leaving: List<ProjectStatus>) =
+        echo(PackScreen(text, selection, leaving, charset, terminal.windowWidth()).render())
+
+    /** 두고 갈 것 승인받기. 잃는 것이 있으면 그냥 Enter 를 누르는 것은 승인이 아님 */
+    private fun approve(leaving: List<ProjectStatus>): Boolean {
+        val lost = leaving.count { it.place != Whereabouts.ON_REMOTE }
+        val question = if (lost > 0) text.approveLoss(lost) else text.approveLeaving(leaving.size)
+        val answer = input.line(foldWords(question, terminal.windowWidth()).joinToString("\n") + " ") ?: stop(text.cancelled)
+        return answer.trim().lowercase().let { it in setOf("y", "yes") || it.isEmpty() && lost == 0 }
     }
 
     /** [2] 비밀 설정을 모두 묶기 전에 확인받음 */

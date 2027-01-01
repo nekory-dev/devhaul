@@ -8,11 +8,15 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.pathString
+import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -36,15 +40,19 @@ class PackTest {
     }
 
     /** 목록에서 키를 차례로 누르는 사용자 */
-    private class Keys(private val keys: List<String>, vararg answers: String) : UserInput {
+    private class Keys(keys: List<String>, vararg answers: String) : UserInput {
         private val left = ArrayDeque(answers.toList())
         override val interactive = true
         override fun canPick(terminal: Terminal) = true
-        override fun pick(list: PickList, terminal: Terminal): Picked? {
-            keys.forEach { if (list.press(KeyboardEvent(it)) == PickList.Next.CANCEL) return null }
-            return list.picked
+        private val pressed = ArrayDeque(keys)
+        override fun <T> pick(screen: Screen<T>, terminal: Terminal): T? {
+            while (true) when (screen.press(KeyboardEvent(pressed.removeFirst()))) {
+                Screen.Next.CANCEL -> return null
+                Screen.Next.DONE -> return screen.picked
+                Screen.Next.CONTINUE -> {}
+            }
         }
-        override fun line(prompt: String) = error("묻지 않아야 한다: $prompt")
+        override fun line(prompt: String) = left.removeFirst()
         override fun password(prompt: String) = left.removeFirst()
     }
 
@@ -163,12 +171,42 @@ class PackTest {
         project()
         root.resolve("projects/blog").createDirectories().resolve("package.json").writeText("{}")
         // blog 를 빼고 shop-api 의 .env 를 고른다
-        val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), good, good))
+        val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), "y", good, good))
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
-        assertContains(result.stdout, "고르지 않은 프로젝트 (1)\n      blog")
+        assertContains(result.stdout, "● 두고 가는 프로젝트. 이 컴퓨터에만 있음 (1)\n      blog (마지막 수정 ")
         assertContains(result.stdout, "● 비밀 파일 (1)")
         assertContains(result.stdout, "○ 비밀 파일 (1)")
+        assertEquals(1, bundles().size)
+    }
+
+    private fun old(name: String) {
+        val file = root.resolve("projects/$name").createDirectories().resolve("package.json")
+        file.writeText("{}")
+        file.setLastModifiedTime(FileTime.from(Instant.now() - Duration.ofDays(60)))
+    }
+
+    @Test
+    fun `추천을 고르면 그대로 골라진 목록이 나오고 승인해야 묶는다`() {
+        project()
+        old("practice")
+        val result = pack("--to", usb.pathString, input = Keys(listOf("ArrowDown", "Enter", "Enter"), "y", good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶을 것: 프로젝트 1개")
+        assertContains(result.stdout, "이 컴퓨터에만 있음 (1)\n      practice (마지막 수정 ")
+        assertEquals(1, bundles().size)
+    }
+
+    @Test
+    fun `잃는 것이 있으면 그냥 Enter 로는 승인되지 않고 목록으로 돌아간다`() {
+        project()
+        old("practice")
+        // 가볍게를 고른 뒤 그냥 Enter 를 누르고, 목록에서 practice 를 다시 고른다
+        val result = pack("--to", usb.pathString, input = Keys(listOf("ArrowDown", "Enter", "Enter", " ", "Enter"), "", good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶을 것: 프로젝트 2개")
+        val cancelled = pack("--to", usb.pathString, input = Keys(listOf("ArrowDown", "Enter", "Enter", "Escape"), "n"))
+        assertEquals(1, cancelled.statusCode)
         assertEquals(1, bundles().size)
     }
 

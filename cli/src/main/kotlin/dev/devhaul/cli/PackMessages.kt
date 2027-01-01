@@ -1,6 +1,11 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.pack.Amount
 import dev.devhaul.core.pack.NoteKind
+import dev.devhaul.core.pack.ProjectStatus
+import dev.devhaul.core.pack.Whereabouts
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** pack 명령의 문장. */
 interface PackMessages {
@@ -40,7 +45,26 @@ interface PackMessages {
     val pickKey: String
     val pickNothing: String
     fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String): String
-    val leftOut: String
+
+    /** 가져갈 것을 추천하는 화면 */
+    val checkingProjects: String
+    val amountTitle: String
+    fun amount(amount: Amount): String
+    fun amountHelp(amount: Amount, days: Long): String
+    fun amountSize(projects: Int, size: String): String
+    fun taking(projects: Int): String
+    fun leaving(projects: Int): String
+    fun secretsLater(count: Int): String
+    fun moveKeys(arrows: String?): String
+    fun place(place: Whereabouts): String
+    fun lastCommit(date: String): String
+    fun lastChange(date: String): String
+    val neverWorked: String
+
+    /** 두고 갈 것을 승인받기 전에 보여 주는 제목 */
+    fun leftBehind(place: Whereabouts): String
+    fun approveLoss(count: Int): String
+    fun approveLeaving(count: Int): String
 
     val preview: String
     fun unknownSecret(name: String): String
@@ -119,7 +143,46 @@ object EnglishPack : PackMessages {
     override val pickNothing = "Select at least one project"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
-    override val leftOut = "Projects you left out"
+
+    override val checkingProjects = "Looking at your projects"
+    override val amountTitle = "How much do you want to take?"
+    override fun amount(amount: Amount) = when (amount) {
+        Amount.SAFE -> "Play it safe"
+        Amount.LIGHT -> "Travel light"
+        Amount.ALL -> "Take everything"
+    }
+
+    override fun amountHelp(amount: Amount, days: Long) = when (amount) {
+        Amount.SAFE -> "Leaves only projects that are on a remote and that you have not worked on for $days days."
+        Amount.LIGHT -> "Also leaves projects without Git that have not changed for $days days. They exist only on this computer."
+        Amount.ALL -> "Leaves nothing."
+    }
+
+    override fun amountSize(projects: Int, size: String) = "${count(projects, "project")}, $size"
+    override fun taking(projects: Int) = "Taking ($projects)"
+    override fun leaving(projects: Int) = "Leaving ($projects)"
+    override fun secretsLater(count: Int) = "You choose ${count(count, "secret file")} on the next screen"
+    override fun moveKeys(arrows: String?) = "${arrows ?: "Up/Down"} move"
+    override fun place(place: Whereabouts) = when (place) {
+        Whereabouts.ONLY_HERE -> "only on this computer"
+        Whereabouts.PARTLY_HERE -> "partly only on this computer"
+        Whereabouts.UNKNOWN -> "could not be checked"
+        Whereabouts.ON_REMOTE -> "on the remote"
+    }
+
+    override fun lastCommit(date: String) = "last commit $date"
+    override fun lastChange(date: String) = "last changed $date"
+    override val neverWorked = "no date"
+    override fun leftBehind(place: Whereabouts) = when (place) {
+        Whereabouts.ONLY_HERE -> "You leave these. They exist ONLY ON THIS COMPUTER"
+        Whereabouts.PARTLY_HERE -> "You leave these. Part of them exists ONLY ON THIS COMPUTER"
+        Whereabouts.UNKNOWN -> "You leave these. Could not check if they exist elsewhere"
+        Whereabouts.ON_REMOTE -> "You leave these. On the remote as of your last fetch or push"
+    }
+
+    override fun approveLoss(count: Int) =
+        "Leave ${if (count == 1) "a project" else "$count projects"} that you may lose when this computer is wiped? Enter goes back to the list. [y/N]"
+    override fun approveLeaving(count: Int) = "Leave ${if (count == 1) "this project" else "these $count projects"}? n goes back to the list. [Y/n]"
 
     override val preview = "This is a preview. Nothing was written. To pack, run it without --preview. Outside a terminal, also add --to <folder or USB drive>. If the new computer is on the same network, devhaul send needs no file."
     override fun unknownSecret(name: String) = "No secret file to pack at: $name. Keys must be named one by one."
@@ -201,7 +264,45 @@ object KoreanPack : PackMessages {
     override val pickNothing = "프로젝트를 하나 이상 고른다"
     override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
         "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
-    override val leftOut = "고르지 않은 프로젝트"
+
+    override val checkingProjects = "프로젝트를 살펴보는 중"
+    override val amountTitle = "얼마나 가져갈까?"
+    override fun amount(amount: Amount) = when (amount) {
+        Amount.SAFE -> "안전하게"
+        Amount.LIGHT -> "가볍게"
+        Amount.ALL -> "전부"
+    }
+
+    override fun amountHelp(amount: Amount, days: Long) = when (amount) {
+        Amount.SAFE -> "원격에 다 있고 ${days}일 넘게 작업하지 않은 것만 두고 간다."
+        Amount.LIGHT -> "Git 에 없고 ${days}일 넘게 바뀌지 않은 것도 두고 간다. 이 컴퓨터에만 있는 것이다."
+        Amount.ALL -> "아무것도 두고 가지 않는다."
+    }
+
+    override fun amountSize(projects: Int, size: String) = "프로젝트 ${projects}개, $size"
+    override fun taking(projects: Int) = "가져감 ($projects)"
+    override fun leaving(projects: Int) = "두고 감 ($projects)"
+    override fun secretsLater(count: Int) = "비밀 파일 ${count}개는 다음 화면에서 고른다"
+    override fun moveKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 이동"
+    override fun place(place: Whereabouts) = when (place) {
+        Whereabouts.ONLY_HERE -> "이 컴퓨터에만 있음"
+        Whereabouts.PARTLY_HERE -> "일부가 이 컴퓨터에만 있음"
+        Whereabouts.UNKNOWN -> "확인하지 못함"
+        Whereabouts.ON_REMOTE -> "원격에 있음"
+    }
+
+    override fun lastCommit(date: String) = "마지막 커밋 $date"
+    override fun lastChange(date: String) = "마지막 수정 $date"
+    override val neverWorked = "날짜 모름"
+    override fun leftBehind(place: Whereabouts) = when (place) {
+        Whereabouts.ONLY_HERE -> "두고 가는 프로젝트. 이 컴퓨터에만 있음"
+        Whereabouts.PARTLY_HERE -> "두고 가는 프로젝트. 일부가 이 컴퓨터에만 있음"
+        Whereabouts.UNKNOWN -> "두고 가는 프로젝트. 다른 곳에도 있는지 확인하지 못함"
+        Whereabouts.ON_REMOTE -> "두고 가는 프로젝트. 마지막 fetch 또는 push 기준으로 원격에 있음"
+    }
+
+    override fun approveLoss(count: Int) = "이 컴퓨터를 지우면 잃을 수 있는 프로젝트 ${count}개를 두고 갈까? 그냥 Enter 를 누르면 목록으로 돌아간다. [y/N]"
+    override fun approveLeaving(count: Int) = "프로젝트 ${count}개를 두고 갈까? n 을 누르면 목록으로 돌아간다. [Y/n]"
 
     override val preview = "미리보기이다. 아무것도 쓰지 않았다. 묶으려면 --preview 없이 실행한다. 터미널이 아니면 --to <폴더나 USB> 도 붙인다. 새 컴퓨터가 같은 네트워크에 있으면 devhaul send 로 바로 보낼 수 있다."
     override fun unknownSecret(name: String) = "묶을 비밀 파일이 없는 위치: $name. 키는 파일을 하나씩 적어야 한다."
@@ -228,4 +329,10 @@ object KoreanPack : PackMessages {
     override fun destinationInside(project: String) = "묶을 프로젝트 안에는 저장할 수 없다: $project. 다른 폴더를 고른다."
     override fun failed(reason: String) = "묶음을 쓰지 못했다. 남은 용량과 권한을 확인한다: $reason"
     override val verifyFailed = "묶음을 다시 읽은 결과가 달라 지웠다. 저장 장치에 문제가 있을 수 있다."
+}
+
+/** 마지막으로 작업한 날. 저장소는 커밋, 아니면 파일의 수정 시각 기준 */
+internal fun PackMessages.worked(project: ProjectStatus): String {
+    val date = project.lastWorked?.let { LocalDate.ofInstant(it, ZoneId.systemDefault()).toString() } ?: return neverWorked
+    return if (project.repository) lastCommit(date) else lastChange(date)
 }

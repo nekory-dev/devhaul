@@ -53,18 +53,18 @@ class PickListTest {
         list.press("a")
         assertEquals(Picked(emptySet(), emptySet()), list.picked)
         // 하나도 고르지 않으면 넘어가지 않는다
-        assertEquals(PickList.Next.CONTINUE, list.press("Enter"))
+        assertEquals(Screen.Next.CONTINUE, list.press("Enter"))
         assertContains(list.lines(80, 24).joinToString("\n"), "at least one")
         list.press("ㅁ")
         assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
-        assertEquals(PickList.Next.DONE, list.press("Enter"))
+        assertEquals(Screen.Next.DONE, list.press("Enter"))
     }
 
     @Test
     fun `Esc 와 Ctrl C 는 취소한다`() {
-        assertEquals(PickList.Next.CANCEL, list().press("Escape"))
-        assertEquals(PickList.Next.CANCEL, list().press(KeyboardEvent("c", ctrl = true)))
-        assertEquals(PickList.Next.CONTINUE, list().press("c"))
+        assertEquals(Screen.Next.CANCEL, list().press("Escape"))
+        assertEquals(Screen.Next.CANCEL, list().press(KeyboardEvent("c", ctrl = true)))
+        assertEquals(Screen.Next.CONTINUE, list().press("c"))
     }
 
     @Test
