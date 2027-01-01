@@ -1,5 +1,6 @@
 package dev.devhaul.cli
 
+import dev.devhaul.core.verify.BuildTool
 import dev.devhaul.core.verify.Cause
 import dev.devhaul.core.verify.CauseKind
 import dev.devhaul.core.verify.Step
@@ -26,6 +27,17 @@ interface VerifyMessages {
     fun label(state: StepState): String
     fun cause(cause: Cause): String
     fun summary(passed: Int, total: Int): String
+
+    /** 빌드 도구나 앱이 남긴 말의 제목 */
+    fun said(step: Step, tool: BuildTool): String
+
+    /** 로컬 AI. [language] 는 AI 에게 알려 줄 언어의 영어 이름 */
+    val language: String
+    val confirmAi: String
+    val aiReading: String
+    val aiSaid: String
+    val aiStopped: String
+    fun aiModelMissing(model: String): String
 }
 
 object EnglishVerify : VerifyMessages {
@@ -69,6 +81,8 @@ object EnglishVerify : VerifyMessages {
         CauseKind.COMPILE -> "The code does not compile: ${cause.names.joinToString(transform = ::printable)}. " +
             "The move did not change your code. Check whether it builds on the old computer"
         CauseKind.SETTING -> "Settings without a value: ${cause.names.joinToString(transform = ::printable)}. Check .env or environment variables"
+        CauseKind.PROGRAM -> "The build could not start: ${cause.names.joinToString(transform = ::printable)}. Check that it is installed"
+        CauseKind.WRAPPER -> "The wrapper's own file is missing (gradle/wrapper or .mvn/wrapper). Copy it from the old computer"
         CauseKind.DATABASE -> "It could not use its database. Check that the database runs and has the data and account it needs"
         CauseKind.DOCKER -> "Docker is needed but not running"
         CauseKind.PORT -> "A port it needs is already in use"
@@ -77,6 +91,21 @@ object EnglishVerify : VerifyMessages {
     }
 
     override fun summary(passed: Int, total: Int) = "$passed of $total projects work here."
+
+    override fun said(step: Step, tool: BuildTool) = when {
+        step == Step.START -> "The app said:"
+        tool == BuildTool.GRADLE -> "Gradle said:"
+        else -> "Maven said:"
+    }
+
+    override val language = "English"
+    override val confirmAi =
+        "A local AI is running. Let it explain errors if something fails? It reads only the error, and nothing leaves this computer. [y/N] "
+    override val aiReading = "The local AI is reading the error..."
+    override val aiSaid = "The local AI says (may be wrong):"
+    override val aiStopped = "The local AI did not answer."
+    override fun aiModelMissing(model: String) =
+        "Ollama is running, but the model that devhaul was tested with is missing. To let it explain errors, run: ollama pull $model (2.7 GB)"
 }
 
 object KoreanVerify : VerifyMessages {
@@ -119,6 +148,8 @@ object KoreanVerify : VerifyMessages {
         CauseKind.COMPILE -> "컴파일되지 않는 코드가 있다: ${cause.names.joinToString(transform = ::printable)}. " +
             "옮기면서 코드를 바꾸지는 않았다. 옛 컴퓨터에서도 빌드되는지 확인한다"
         CauseKind.SETTING -> "값이 없는 설정: ${cause.names.joinToString(transform = ::printable)}. .env 나 환경 변수를 확인한다"
+        CauseKind.PROGRAM -> "빌드에 필요한 프로그램을 실행하지 못했다: ${cause.names.joinToString(transform = ::printable)}. 설치되어 있는지 확인한다"
+        CauseKind.WRAPPER -> "래퍼의 파일이 없다 (gradle/wrapper 또는 .mvn/wrapper). 옛 컴퓨터에서 가져온다"
         CauseKind.DATABASE -> "DB 를 쓰지 못했다. DB 가 켜져 있고 필요한 데이터와 계정이 있는지 확인한다"
         CauseKind.DOCKER -> "Docker 가 필요한데 켜져 있지 않다"
         CauseKind.PORT -> "필요한 포트를 다른 프로그램이 쓰고 있다"
@@ -127,4 +158,19 @@ object KoreanVerify : VerifyMessages {
     }
 
     override fun summary(passed: Int, total: Int) = "프로젝트 ${total}개 중 ${passed}개가 여기서 돌아간다."
+
+    override fun said(step: Step, tool: BuildTool) = when {
+        step == Step.START -> "앱이 남긴 말:"
+        tool == BuildTool.GRADLE -> "Gradle 이 남긴 말:"
+        else -> "Maven 이 남긴 말:"
+    }
+
+    override val language = "Korean"
+    override val confirmAi =
+        "로컬 AI 가 켜져 있다. 실패하면 오류를 설명하게 할까? 오류만 읽고, 이 컴퓨터 밖으로 나가지 않는다. [y/N] "
+    override val aiReading = "로컬 AI 가 오류를 읽는 중..."
+    override val aiSaid = "로컬 AI 의 설명 (틀릴 수 있음):"
+    override val aiStopped = "로컬 AI 가 답하지 않았다."
+    override fun aiModelMissing(model: String) =
+        "Ollama 가 켜져 있지만 devhaul 이 시험해 본 모델이 없다. 오류를 설명하게 하려면 실행한다: ollama pull $model (2.7 GB)"
 }

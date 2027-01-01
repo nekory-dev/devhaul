@@ -28,8 +28,17 @@ enum class Step { BUILD, TEST, START }
 
 enum class StepState { PASSED, FAILED, TIMED_OUT, SKIPPED }
 
-/** @property command 사용자가 직접 다시 해 볼 명령. 실행하지 않았으면 비어 있음 */
-data class StepResult(val step: Step, val state: StepState, val command: List<String> = emptyList(), val causes: List<Cause> = emptyList())
+/**
+ * @property command 사용자가 직접 다시 해 볼 명령. 실행하지 않았으면 비어 있음
+ * @property message 실패했을 때 빌드 도구나 앱이 남긴 말. 비밀로 보이는 값은 가려져 있음
+ */
+data class StepResult(
+    val step: Step,
+    val state: StepState,
+    val command: List<String> = emptyList(),
+    val causes: List<Cause> = emptyList(),
+    val message: List<String> = emptyList(),
+)
 
 /** [1] 확인할 수 있는 곳. 프로젝트에 든 `gradlew` 나 `mvnw` 로만 빌드함. 없으면 빈 목록 */
 fun findTargets(project: Path): List<VerifyTarget> {
@@ -84,7 +93,7 @@ fun verify(target: VerifyTarget, start: Boolean, startTimeout: Duration = Durati
                 else -> StepState.FAILED
             }
             // 시험이 실패한 까닭은 화면이 아니라 결과 파일에 적힌다
-            state to if (step == Step.TEST && state != StepState.PASSED) result.output + testReports(target, began) else result.output
+            Outcome(state, result.output, if (step == Step.TEST && state != StepState.PASSED) testReports(target, began) else "")
         }
     }
     if (!start) return results
@@ -96,15 +105,22 @@ fun verify(target: VerifyTarget, start: Boolean, startTimeout: Duration = Durati
     return results
 }
 
-private fun run(step: Step, command: List<String>, target: VerifyTarget, action: () -> Pair<StepState, String>): StepResult {
-    val (state, output) = try {
+/** @property reports 시험 결과 파일의 내용 */
+private class Outcome(val state: StepState, val output: String, val reports: String = "")
+
+private fun run(step: Step, command: List<String>, target: VerifyTarget, action: () -> Outcome): StepResult {
+    val outcome = try {
         action()
     } catch (e: IOException) {
-        StepState.FAILED to ""
+        Outcome(StepState.FAILED, "")
     }
+    val state = outcome.state
     if (state == StepState.PASSED) return StepResult(step, state, command)
     val envFile = if (lacksEnvFile(target.folder)) listOf(Cause(CauseKind.ENV_FILE)) else emptyList()
-    return StepResult(step, state, command, findCauses(output) + envFile)
+    val causes = findCauses(outcome.output + outcome.reports)
+    // 컴파일 오류는 파일과 줄로 충분하고, 남긴 말에 코드가 섞여 있다
+    val message = if (state == StepState.FAILED && causes.none { it.kind == CauseKind.COMPILE }) findMessage(outcome.output, step) else emptyList()
+    return StepResult(step, state, command, causes + envFile, message)
 }
 
 /** [4] 앱을 켜고 "Started ... in ... seconds" 를 기다린 뒤 끔. 준비되기 전에 정상 종료한 배치 앱도 성공 */
@@ -121,7 +137,7 @@ private fun startApp(app: App, target: VerifyTarget, jdks: Map<Int, Path>, timeo
             result.exitCode == null -> StepState.TIMED_OUT
             else -> StepState.FAILED
         }
-        state to result.output
+        Outcome(state, result.output)
     }
 }
 

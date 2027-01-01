@@ -17,6 +17,7 @@ import dev.devhaul.core.tools.InstallProblemKind
 import dev.devhaul.core.tools.Tool
 import dev.devhaul.core.tools.ToolState
 import dev.devhaul.core.tools.VersionNeed
+import dev.devhaul.core.verify.BuildTool
 import dev.devhaul.core.verify.Cause
 import dev.devhaul.core.verify.CauseKind
 import dev.devhaul.core.verify.Step
@@ -85,7 +86,8 @@ class MessagesTest {
     }
 
     private fun everything(messages: VerifyMessages) = with(messages) {
-        listOf(help, folderHelp, yesHelp, startHelp, nothing, skipped, willRun, confirm, confirmStart, confirmNeeded, cancelled, noApp, runYourself, unknownCause) +
+        listOf(help, folderHelp, yesHelp, startHelp, nothing, skipped, willRun, confirm, confirmStart, confirmNeeded, cancelled, noApp, runYourself, unknownCause, confirmAi, aiReading, aiSaid, aiStopped, aiModelMissing("a"), said(Step.START, BuildTool.MAVEN)) +
+            BuildTool.entries.map { said(Step.BUILD, it) } +
             summary(1, 2) + Step.entries.flatMap { listOf(running(it), step(it)) } + StepState.entries.map(::label) + CauseKind.entries.map { cause(Cause(it, listOf("a"))) }
     }
 
