@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/check.svg" width="880" alt="Output of devhaul check: nine things that exist only on this computer, such as uncommitted changes, a stash, unpushed commits and projects that are not in Git">
+  <img src="assets/check.svg" width="880" alt="The screen of devhaul check: seven projects exist only on this computer, with uncommitted changes, a stash, unpushed commits, no remote repository or no Git">
 </p>
 
 ## Why devhaul
@@ -78,10 +78,10 @@ devhaul unpack devhaul-2026-01-02-0304.haul   # new computer: asks where to rest
 ```
 
 <p align="center">
-  <img src="assets/pack.svg" width="880" alt="The list that devhaul pack shows: five of six projects and one .env file are selected">
+  <img src="assets/pack.svg" width="880" alt="The screen of devhaul pack: it suggests taking four projects and leaving four behind, and warns that three of those could be lost">
 </p>
 
-If you have old projects, `pack` and `send` first suggest what you could leave behind, and say what exists only on this computer. Then they show this list. Move with the arrow keys and select with Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
+If you have old projects, `pack` and `send` first suggest what you could leave behind, as in this picture, and R shows why. Then you choose the projects and files yourself: move with the arrow keys and select with Space. `.env` files and keys stay behind unless you select them there, or add `--with-secrets` or `--secret`. The [user guide](docs/GUIDE.md) explains every command.
 
 ## Commands
 
