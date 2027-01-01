@@ -119,18 +119,6 @@ shop-api
 - The causes are guesses from the output. Below them you see what Gradle, Maven or the app said about the failure, with values that look like secrets hidden. The full output is not shown, because it may contain secrets. You get the command to run it yourself.
 - Only projects with a Gradle or Maven wrapper are verified. Node.js projects are not yet.
 
-### Let a local AI explain errors
-
-This is optional. If [Ollama](https://ollama.com) is running with the model that devhaul was tested with, `verify` asks whether it may explain errors that devhaul has no rule for.
-
-```bash
-ollama pull qwen3.5:2b   # 2.7 GB
-```
-
-- The explanation appears below the original error, because it can be wrong or vague.
-- The model reads only the error shown above it, a few seconds each. devhaul talks only to Ollama on this computer, and does not use its cloud models.
-- `--yes` never uses the AI.
-
 ## Updating devhaul
 
 ```bash
