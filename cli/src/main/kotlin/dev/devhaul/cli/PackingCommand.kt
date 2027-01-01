@@ -25,8 +25,13 @@ import java.io.IOException
 import java.nio.charset.Charset
 import java.nio.file.Path
 
-/** 묶기로 고른 것. [picked] 는 목록에서 직접 골랐는지 */
-class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val picked: Boolean = false) {
+/**
+ * 묶기로 고른 것.
+ *
+ * @property picked 목록에서 직접 골랐는지
+ * @property all 고르기 전의 계획
+ */
+class Selection(val root: Path, val plan: PackPlan, val secrets: Set<Path>, val picked: Boolean = false, val all: PackPlan = plan) {
     /** 묶으려던 것 중 묶을 수 없는 것이 있는지 */
     val lost get() = plan.notes.any { it.kind.lost }
     val bytes get() = plan.files.sumOf { it.size } + plan.secrets.filter { it.path in secrets }.sumOf { it.size }
@@ -62,7 +67,7 @@ abstract class PackingCommand(
             throw ProgramResult(1)
         }
         val secrets = selectSecrets(root, plan)
-        val choosable = plan.projects.size + plan.secrets.size > 1
+        val choosable = plan.projects.size + plan.secrets.size > 1 || plan.takeable.isNotEmpty()
         if (pick && !yes && choosable && input.canPick(terminal)) return choose(root, plan, secrets)
         return Selection(root, plan, secrets).also { show(it, emptyList()) }
     }
@@ -73,14 +78,14 @@ abstract class PackingCommand(
      * - 승인하지 않으면 고른 것을 그대로 두고 목록으로 돌아감
      */
     private fun choose(root: Path, plan: PackPlan, secrets: Set<Path>): Selection {
-        val advice = looking { advise(plan) }
+        val (advice, all) = looking { advise(plan) to plan.withExtras() }
         val named = plan.projects.filter { project -> secrets.any { it.startsWith(project) } }.toSet()
         val menu = AmountMenu(root, plan, advice, named, text, charset)
         val taking = if (menu.trivial) plan.projects.toSet() else input.pick(menu, terminal) ?: stop(text.cancelled)
-        val list = PickList(root, plan, secrets, text, charset, taking, advice)
+        val list = PickList(root, all, secrets, text, charset, taking, advice)
         while (true) {
             val picked = input.pick(list, terminal) ?: stop(text.cancelled)
-            val selection = Selection(root, plan.only(picked.projects), picked.secrets, picked = true)
+            val selection = Selection(root, all.only(picked.projects), picked.secrets, picked = true, all)
             val leaving = advice.projects.filter { it.path !in picked.projects }
             show(selection, leaving)
             if (leaving.isEmpty() || approve(leaving)) return selection

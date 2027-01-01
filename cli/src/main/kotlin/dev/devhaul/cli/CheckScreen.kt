@@ -63,6 +63,39 @@ internal class CheckScreen(
         return blocks.joinToString("\n\n")
     }
 
+    /** 둘러보는 화면의 한 줄들. 할 일이 있는 저장소를 먼저, Git 에 없기만 한 프로젝트를 나중에 둠 */
+    fun rows(group: CheckGroup): List<CheckRow> = when (group) {
+        CheckGroup.FAILED -> failed().map { (name, problem) -> CheckRow(name, listOf(text.title(problem))) }
+        CheckGroup.DOCKER -> dockerFindings.sortedBy { it.kind.severity }.map { CheckRow(it.name?.let(::printable) ?: text.title(it.problem), listOf(text.title(it.problem))) }
+        else -> sections(severityOf(group)).map { section -> CheckRow(section.name, section.lines.map { it.title }) }
+    }
+
+    /** 둘러보는 화면에서 여는 자세한 내용 */
+    fun details(group: CheckGroup): List<String> {
+        val sections = when (group) {
+            CheckGroup.FAILED -> return failed().map { (name, problem) -> failure(name, problem) }.flatMap { it.lines() }
+            CheckGroup.DOCKER -> listOf(dockerSection(dockerFindings))
+            else -> sections(severityOf(group))
+        }
+        val width = sections.flatMap { it.lines }.maxOfOrNull { cellWidth(it.title) } ?: 0
+        return sections.joinToString("\n\n") { render(it, width) }.lines()
+    }
+
+    private fun sections(severity: Severity) = findings.filter { it.kind.severity == severity }.groupBy(::owner)
+        .map { (owner, found) -> section(owner, found) to found.all { it.problem == Problem.ProjectWithoutGit } }
+        .sortedBy { it.second }.map { it.first }
+
+    private fun severityOf(group: CheckGroup) = if (group == CheckGroup.DANGER) Severity.DANGER else Severity.CAUTION
+
+    fun mark(group: CheckGroup) = when (group) {
+        CheckGroup.DANGER -> mark(Severity.DANGER)
+        CheckGroup.CAUTION, CheckGroup.DOCKER -> mark(Severity.CAUTION)
+        CheckGroup.FAILED -> mark(Severity.UNKNOWN)
+    }
+
+    /** 둘러보는 화면을 닫은 뒤에 남길 요약 */
+    fun summary(): String = listOf(header(), paragraph(text.seeAgain), footer()).joinToString("\n\n")
+
     /** [1] 요약. 기호의 뜻도 여기서 알린다 */
     private fun header(): String {
         val kinds = findings.map { it.kind } + dockerFindings.map { it.kind }
@@ -95,7 +128,7 @@ internal class CheckScreen(
         },
     )
 
-    private fun render(section: Section, width: Int) = section.lines.joinToString("\n", bold(section.name) + "\n") {
+    private fun render(section: Section, width: Int) = section.lines.joinToString("\n", name(section.name).joinToString("\n") { bold(it) } + "\n") {
         "  ${mark(it.severity)} ${it.title}" + detail(it.detail, used = 4 + cellWidth(it.title), column = width + 6)
     }
 
@@ -108,39 +141,43 @@ internal class CheckScreen(
         return (if (below) "\n" + " ".repeat(indent) else " ".repeat(column - used)) + lines.joinToString("\n" + " ".repeat(indent))
     }
 
-    private fun fold(text: String, indent: Int = 0) = foldWords(text, window?.let { (it - indent).coerceAtLeast(1) })
+    private fun name(name: String) = if (window == null) listOf(name) else breakLine(name, window)
+
+    /** 단어 사이에서 나누고, 창보다 긴 이름은 글자 사이에서 나눔 */
+    private fun fold(text: String, indent: Int = 0): List<String> {
+        val width = window?.let { (it - indent).coerceAtLeast(2) } ?: return listOf(text)
+        return foldWords(text, width).flatMap { breakLine(it, width) }
+    }
 
     private fun paragraph(text: String) = fold(text).joinToString("\n")
 
-    /** Git 에 없는 프로젝트. 같은 폴더에 여럿 있으면 폴더 이름을 한 번만 쓴다 */
+    /** Git 에 없는 프로젝트. 이름마다 한 줄 */
     private fun renderPlain(projects: Set<Path>): String {
-        val lines = projects.groupBy { it.parent }.flatMap { (parent, inside) ->
-            if (inside.size == 1 || parent == report.root) {
-                inside.map { "  ${mark(Severity.DANGER)} ${displayName(report.root, it)}" }
-            } else {
-                listOf("  ${mark(Severity.DANGER)} ${displayName(report.root, parent)}") +
-                    names(inside.map { displayName(parent, it) }).map { "      $it" }
-            }
+        val lines = projects.flatMap { project ->
+            val name = displayName(report.root, project)
+            (if (window == null) listOf(name) else breakLine(name, window - 4)).mapIndexed { index, part -> if (index == 0) "  ${mark(Severity.DANGER)} $part" else "    $part" }
         }
         return (listOf(bold(text.title(Problem.ProjectWithoutGit)) + " (${projects.size})") + lines).joinToString("\n")
     }
 
-    private fun names(names: List<String>) = if (window == null) wrap(names) else wrap(names, window - DETAIL_INDENT)
-
     /** [3] 조사하지 못한 곳. 안전하다고 오해하지 않게 어디인지 알린다 */
     private fun failures(): String? {
-        val files = report.checkup.findings.filter { it.kind == FindingKind.CHECK_FAILED }.map { displayName(report.root, it.path) to it.problem }
-        val docker = report.docker.findings.filter { it.kind == FindingKind.CHECK_FAILED }.map { (it.name ?: "Docker") to it.problem }
-        val failed = files + docker
+        val failed = failed()
         if (failed.isEmpty()) return null
         val shown = if (all) failed else failed.take(MAX_FAILURES)
-        val lines = shown.map { (name, problem) ->
-            val detail = text.detail(problem)
-            val reason = text.title(problem) + if (detail.isEmpty()) "" else " ($detail)"
-            "  ${mark(Severity.UNKNOWN)} $name" + detail(reason, used = 4 + cellWidth(name), column = 6 + cellWidth(name))
-        }
+        val lines = shown.map { (name, problem) -> failure(name, problem) }
         val more = if (shown.size < failed.size) listOf("  " + text.more(failed.size - shown.size)) else emptyList()
         return (fold(text.failures(failed.size)).map { bold(it) } + lines + more).joinToString("\n")
+    }
+
+    private fun failed(): List<Pair<String, Problem>> =
+        report.checkup.findings.filter { it.kind == FindingKind.CHECK_FAILED }.map { displayName(report.root, it.path) to it.problem } +
+            report.docker.findings.filter { it.kind == FindingKind.CHECK_FAILED }.map { (it.name ?: "Docker") to it.problem }
+
+    private fun failure(name: String, problem: Problem): String {
+        val detail = text.detail(problem)
+        val reason = text.title(problem) + if (detail.isEmpty()) "" else " ($detail)"
+        return "  ${mark(Severity.UNKNOWN)} $name" + detail(reason, used = 4 + cellWidth(name), column = 6 + cellWidth(name))
     }
 
     /** [4] 다음에 할 일, 문제마다 알아 둘 것, 조사하지 않은 곳 */

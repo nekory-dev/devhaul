@@ -142,6 +142,21 @@ class PackBundleTest {
     }
 
     @Test
+    fun `프로젝트가 아닌 것 중 숨긴 것과 링크와 다시 만들 수 있는 것은 고를 수 없다`() {
+        write("shop/package.json", "{}")
+        write("notes.txt")
+        write(".hidden/config")
+        write("._notes.txt")
+        write("node_modules/a/index.js")
+        write("server.pem", "fake")
+        val plan = planPack(root)
+        assertEquals(listOf("notes.txt", "server.pem"), names(plan.takeable))
+        val all = plan.withExtras()
+        assertEquals(listOf("server.pem"), names(all.secrets.map { it.path }))
+        assertEquals(plan, all.only(plan.projects.toSet()).copy(extras = emptySet()))
+    }
+
+    @Test
     fun `연결된 작업 폴더는 Git 이 이어지지 않는다고 알린다`() {
         repository().commit("하나").git("worktree", "add", "--quiet", "../shop-api-fix")
         val plan = planPack(root)

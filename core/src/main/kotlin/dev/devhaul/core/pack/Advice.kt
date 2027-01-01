@@ -54,7 +54,7 @@ enum class Amount {
 }
 
 /** 가져갈 것의 추천. 추천만 하고 정하지는 않는다. 두고 갈 것은 사용자가 승인해야 한다 */
-class Advice(val projects: List<ProjectStatus>, private val now: Instant) {
+class Advice(val projects: List<ProjectStatus>, val now: Instant) {
     /** [1] 두고 가도 될 것. 조사하지 못했거나 날짜를 모르거나 필요해 보이는 것은 넣지 않음 */
     fun leaving(amount: Amount): List<ProjectStatus> = projects.filter {
         val mark = mark(it)

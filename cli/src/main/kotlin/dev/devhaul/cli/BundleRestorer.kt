@@ -4,6 +4,7 @@ import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.core.terminal
 import dev.devhaul.core.pack.BundleContents
+import dev.devhaul.core.pack.BundledProject
 import dev.devhaul.core.pack.DamagedBundleException
 import dev.devhaul.core.pack.NewerBundleException
 import dev.devhaul.core.pack.NotEnoughSpaceException
@@ -78,7 +79,7 @@ internal class BundleRestorer(
             stop(text.damaged)
         }
         onRestored()
-        echo("\n${layout.item(layout.good, text.done(plan.projects.size, result.files, plan.target.pathString))}")
+        echo("\n${layout.item(layout.good, text.done(plan.projects.count { !it.extra }, result.files, plan.target.pathString))}")
         if (result.lineEndings > 0) echo(layout.item(layout.minor, text.lineEndings(result.lineEndings)))
         problems(result.problems).forEach(::echo)
         val secrets = contents.notes.filter { it.second == NoteKind.SECRET }.map { it.first }
@@ -91,7 +92,7 @@ internal class BundleRestorer(
 
     /** 복원한 프로젝트에 필요한 도구를 보여 주고, 물어볼 수 있으면 없는 것을 설치한다. 설치하지 않아도 복원은 성공이다 */
     private fun prepareTools(plan: RestorePlan) {
-        val projects = plan.projects.map { plan.target.resolve(it.name) }
+        val projects = plan.projects.filter { !it.extra }.map { plan.target.resolve(it.name) }
         val checks = checkTools(projects, system.inspect())
         echo(renderTools(toolText, layout, plan.target, checks))
         if (checks.none { it.state == ToolState.MISSING }) return
@@ -122,23 +123,30 @@ internal class BundleRestorer(
             layout.group(mark, text.note(kind), names.map(::printable), paths.size)
         }
         val inside = listOfNotNull(
-            contents.projects.map { printable(it.name) }.takeIf { it.isNotEmpty() }?.let { layout.items(layout.good, it) },
+            sized(text.projects, contents.projects.filter { !it.extra }),
+            sized(text.extras, contents.projects.filter { it.extra }),
             group(NoteKind.GIT_ELSEWHERE, layout.caution),
         )
         val lost = NoteKind.entries.filter { it.lost }.mapNotNull { group(it, layout.danger) }
         val absent = listOfNotNull(group(NoteKind.SECRET, layout.caution)) +
             listOf(NoteKind.JUNCTION, NoteKind.SPECIAL, NoteKind.REGENERATED).mapNotNull { group(it, layout.minor) }
         return listOfNotNull(
-            layout.title(text.contents(contents.projects.size, contents.projects.sumOf { it.files }, formatSize(contents.projects.sumOf { it.bytes }))),
+            layout.title(text.contents(contents.projects.count { !it.extra }, contents.projects.sumOf { it.files }, formatSize(contents.projects.sumOf { it.bytes }))),
             inside.joinToString("\n").takeIf { it.isNotEmpty() },
             layout.section(text.lostTitle, lost),
             layout.section(text.absentTitle, absent),
         ).joinToString("\n\n", postfix = "\n")
     }
 
+    private fun sized(title: String, projects: List<BundledProject>): String? {
+        val sizes = projects.map { formatSize(it.bytes) }
+        val width = sizes.maxOfOrNull { it.length } ?: 0
+        return layout.rows(layout.good, title, projects.zip(sizes) { project, size -> printable(project.name) to size.padStart(width) })
+    }
+
     /** [4] 복원할 것과 건너뛸 것 */
     private fun render(plan: RestorePlan): String {
-        val title = text.plan(plan.projects.size, plan.projects.sumOf { it.files }, formatSize(plan.projects.sumOf { it.bytes }), plan.target.pathString)
+        val title = text.plan(plan.projects.count { !it.extra }, plan.projects.sumOf { it.files }, formatSize(plan.projects.sumOf { it.bytes }), plan.target.pathString)
         return (listOf(layout.title(title)) + problems(plan.problems)).joinToString("\n", postfix = "\n")
     }
 

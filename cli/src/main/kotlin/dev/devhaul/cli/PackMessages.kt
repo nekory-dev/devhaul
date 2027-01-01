@@ -5,8 +5,10 @@ import dev.devhaul.core.pack.Mark
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.Whereabouts
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** pack 명령의 문장. */
@@ -29,6 +31,11 @@ interface PackMessages {
     val stayingTitle: String
     val failedTitle: String
     val outside: String
+    val projects: String
+
+    /** 프로젝트가 아니지만 골라서 묶는 것 */
+    val extras: String
+    val notProject: String
     val secrets: String
     val keyOnly: String
     val secretHint: String
@@ -46,7 +53,7 @@ interface PackMessages {
     val pickSecret: String
     val pickKey: String
     val pickNothing: String
-    fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String): String
+    fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String): String
 
     /** 가져갈 것을 추천하는 화면 */
     val checkingProjects: String
@@ -69,16 +76,16 @@ interface PackMessages {
     val backKey: String
     fun scrollKeys(arrows: String?): String
     fun place(place: Whereabouts): String
-    fun lastCommit(date: String): String
-    fun lastChange(date: String): String
+
+    /** 며칠 전에 작업했는지. 오늘이면 0 */
+    fun lastCommit(days: Long): String
+    fun lastChange(days: Long): String
     val neverWorked: String
 
     /** 필요해 보이는지와 그렇게 본 이유 */
     fun mark(mark: Mark): String
     fun linesOfCode(lines: Int): String
     fun daysWorked(days: Int): String
-    val almostNoCode: String
-    val hasReadme: String
     val hasDeployment: String
     val hasSettings: String
 
@@ -149,6 +156,9 @@ object EnglishPack : PackMessages {
     override val stayingTitle = "Will NOT be packed"
     override val failedTitle = "COULD NOT BE PACKED"
     override val outside = "Not in a project"
+    override val projects = "Projects"
+    override val extras = "Other files and folders"
+    override val notProject = "not a project"
     override val secrets = "Secret files"
     override val keyOnly = "key, pick one by one"
     override val limits =
@@ -162,8 +172,8 @@ object EnglishPack : PackMessages {
     override val pickSecret = "secret file"
     override val pickKey = "key"
     override val pickNothing = "Select at least one project"
-    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
-        "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String) =
+        "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}${if (extras > 0) ", ${count(extras, "other item")}" else ""}, $size"
 
     override val checkingProjects = "Looking at your projects"
     override val amountTitle = "How much do you want to take?"
@@ -191,14 +201,15 @@ object EnglishPack : PackMessages {
     override val backKey = "Esc back"
     override fun scrollKeys(arrows: String?) = "${arrows ?: "Up/Down"} scroll"
     override fun place(place: Whereabouts) = when (place) {
-        Whereabouts.ONLY_HERE -> "only on this computer"
-        Whereabouts.PARTLY_HERE -> "partly only on this computer"
-        Whereabouts.UNKNOWN -> "could not be checked"
-        Whereabouts.ON_REMOTE -> "on the remote"
+        Whereabouts.ONLY_HERE -> "no remote"
+        Whereabouts.PARTLY_HERE -> "differs from remote"
+        Whereabouts.UNKNOWN -> "not checked"
+        Whereabouts.ON_REMOTE -> "on remote"
     }
 
-    override fun lastCommit(date: String) = "last commit $date"
-    override fun lastChange(date: String) = "last changed $date"
+    override fun lastCommit(days: Long) = "committed ${ago(days)}"
+    override fun lastChange(days: Long) = "edited ${ago(days)}"
+    private fun ago(days: Long) = if (days == 0L) "today" else "${count(days.toInt(), "day")} ago"
     override val neverWorked = "no date"
     override fun mark(mark: Mark) = when (mark) {
         Mark.NEEDED -> "looks needed"
@@ -206,10 +217,8 @@ object EnglishPack : PackMessages {
         Mark.UNNEEDED -> "looks unneeded"
     }
 
-    override fun linesOfCode(lines: Int) = "${"%,d".format(Locale.ROOT, lines)} ${if (lines == 1) "line" else "lines"} of code"
-    override fun daysWorked(days: Int) = "worked on ${count(days, "day")}"
-    override val almostNoCode = "almost no code"
-    override val hasReadme = "README"
+    override fun linesOfCode(lines: Int) = "${"%,d".format(Locale.ROOT, lines)} ${if (lines == 1) "line" else "lines"}"
+    override fun daysWorked(days: Int) = "${count(days, "day")} of work"
     override val hasDeployment = "deployment settings"
     override val hasSettings = "secret settings"
     override fun leftBehind(place: Whereabouts) = when (place) {
@@ -288,6 +297,9 @@ object KoreanPack : PackMessages {
     override val stayingTitle = "묶지 않는 것"
     override val failedTitle = "묶지 못하는 것"
     override val outside = "프로젝트에 들어 있지 않음"
+    override val projects = "프로젝트"
+    override val extras = "프로젝트가 아닌 것"
+    override val notProject = "프로젝트 아님"
     override val secrets = "비밀 파일"
     override val keyOnly = "키. 하나씩 골라야 함"
     override val limits =
@@ -301,8 +313,8 @@ object KoreanPack : PackMessages {
     override val pickSecret = "비밀 파일"
     override val pickKey = "키"
     override val pickNothing = "프로젝트를 하나 이상 고른다"
-    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
-        "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String) =
+        "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개${if (extras > 0) ", 그 밖에 ${extras}개" else ""}, $size"
 
     override val checkingProjects = "프로젝트를 살펴보는 중"
     override val amountTitle = "얼마나 가져갈까?"
@@ -330,14 +342,15 @@ object KoreanPack : PackMessages {
     override val backKey = "Esc 돌아가기"
     override fun scrollKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 넘기기"
     override fun place(place: Whereabouts) = when (place) {
-        Whereabouts.ONLY_HERE -> "이 컴퓨터에만 있음"
-        Whereabouts.PARTLY_HERE -> "일부가 이 컴퓨터에만 있음"
-        Whereabouts.UNKNOWN -> "확인하지 못함"
-        Whereabouts.ON_REMOTE -> "원격에 있음"
+        Whereabouts.ONLY_HERE -> "원격 없음"
+        Whereabouts.PARTLY_HERE -> "원격과 다름"
+        Whereabouts.UNKNOWN -> "확인 못 함"
+        Whereabouts.ON_REMOTE -> "원격 있음"
     }
 
-    override fun lastCommit(date: String) = "마지막 커밋 $date"
-    override fun lastChange(date: String) = "마지막 수정 $date"
+    override fun lastCommit(days: Long) = "${ago(days)} 커밋"
+    override fun lastChange(days: Long) = "${ago(days)} 수정"
+    private fun ago(days: Long) = if (days == 0L) "오늘" else "${days}일 전"
     override val neverWorked = "날짜 모름"
     override fun mark(mark: Mark) = when (mark) {
         Mark.NEEDED -> "필요해 보임"
@@ -345,10 +358,8 @@ object KoreanPack : PackMessages {
         Mark.UNNEEDED -> "필요 없어 보임"
     }
 
-    override fun linesOfCode(lines: Int) = "코드 ${"%,d".format(Locale.ROOT, lines)}줄"
+    override fun linesOfCode(lines: Int) = "${"%,d".format(Locale.ROOT, lines)}줄"
     override fun daysWorked(days: Int) = "${days}일 작업"
-    override val almostNoCode = "코드 거의 없음"
-    override val hasReadme = "README 있음"
     override val hasDeployment = "배포 설정"
     override val hasSettings = "비밀 설정"
     override fun leftBehind(place: Whereabouts) = when (place) {
@@ -388,23 +399,24 @@ object KoreanPack : PackMessages {
     override val verifyFailed = "묶음을 다시 읽은 결과가 달라 지웠다. 저장 장치에 문제가 있을 수 있다."
 }
 
-/** 그렇게 본 이유. 잰 것만 적음 */
-internal fun PackMessages.reasons(project: ProjectStatus): String = reasonList(project).joinToString(", ")
-
-internal fun PackMessages.reasonList(project: ProjectStatus): List<String> {
-    val evidence = project.evidence ?: return listOf(worked(project))
+/** 그렇게 본 이유. 잰 것만 짧게 적음 */
+internal fun PackMessages.reasonList(project: ProjectStatus, now: Instant): List<String> {
+    val evidence = project.evidence ?: return listOf(place(project.place), worked(project, now))
     return listOfNotNull(
-        worked(project),
-        if (evidence.lines == 0) almostNoCode else linesOfCode(evidence.lines),
+        place(project.place),
+        worked(project, now),
+        linesOfCode(evidence.lines),
         daysWorked(evidence.days).takeIf { evidence.days > 0 },
-        hasReadme.takeIf { evidence.readme },
+        "README".takeIf { evidence.readme },
         hasDeployment.takeIf { evidence.deployment },
         hasSettings.takeIf { evidence.settings },
     )
 }
 
 /** 마지막으로 작업한 날. 저장소는 커밋, 아니면 파일의 수정 시각 기준 */
-internal fun PackMessages.worked(project: ProjectStatus): String {
-    val date = project.lastWorked?.let { LocalDate.ofInstant(it, ZoneId.systemDefault()).toString() } ?: return neverWorked
-    return if (project.repository) lastCommit(date) else lastChange(date)
+private fun PackMessages.worked(project: ProjectStatus, now: Instant): String {
+    val last = project.lastWorked ?: return neverWorked
+    fun date(time: Instant) = LocalDate.ofInstant(time, ZoneId.systemDefault())
+    val days = ChronoUnit.DAYS.between(date(last), date(now)).coerceAtLeast(0)
+    return if (project.repository) lastCommit(days) else lastChange(days)
 }

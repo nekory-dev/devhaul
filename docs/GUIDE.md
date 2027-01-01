@@ -13,6 +13,7 @@ devhaul check --redact ~/projects   # hide names, so that you can share the resu
 devhaul check --json ~/projects     # for other programs
 ```
 
+- **In a terminal,** `check` opens a screen to browse the results. Up and Down switch between danger, caution and Docker, Left and Right scroll the list, and R shows the details. With `--all`, `--json` or `--redact`, or when you save the output to a file, you get text.
 - **Language:** English, or Korean on a Korean system. Set `DEVHAUL_LANG` to `en` or `ko` to choose.
 - **Exit code:** `0` when the check finished, even if it found something. `1` when something could not be checked, or when there was no repository or project.
 - **`--redact`** replaces folder, branch, container and volume names with numbers. Counts, kinds of problems and common file names such as `.env` stay, so look over the result before you post it.
@@ -45,7 +46,7 @@ devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env fi
 - **You decide.** The suggestion only fills in the list below. If you leave projects, devhaul shows them again and asks. If you may lose something, pressing Enter alone is not a yes.
 - **You choose from a list.** A terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. Projects start selected unless you chose to leave them, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
 - **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you (`--yes` skips the question); keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
-- **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
+- **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), databases in Docker. Files and folders that are not in a project are packed only if you select them in the list. A bundle with such single files needs devhaul 0.1.4 or later to unpack. Symbolic links are recorded but not followed.
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.
 - **No lock-in.** A bundle is a zip file encrypted with [age](https://age-encryption.org), so you can open it without devhaul: `age -d -o bundle.zip devhaul-*.haul`. Without the password nobody can open it.
 - For scripts, the password is read from the first line of standard input. Turning the password into a key briefly needs about 300 MB of memory, which makes guessing slow.

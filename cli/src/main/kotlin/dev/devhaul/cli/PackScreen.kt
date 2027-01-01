@@ -1,6 +1,5 @@
 package dev.devhaul.cli
 
-import com.github.ajalt.mordant.rendering.TextColors.gray
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.SecretFile
@@ -28,14 +27,15 @@ internal class PackScreen(
     private val notes = plan.notes.groupBy { it.kind }.mapValues { (_, notes) -> notes.map { it.path } }
 
     /** 통째로 못 묶는 저장소는 묶을 것으로 세지 않는다 */
-    private val projects = (plan.projects - notes[NoteKind.GIT_FAILED].orEmpty().toSet()).map { displayName(root, it) }
+    private val projects = plan.projects - notes[NoteKind.GIT_FAILED].orEmpty().toSet() - plan.extras
 
     fun render(): String {
         val (packed, left) = plan.secrets.partition { it.path in selection.secrets }
         val size = plan.files.sumOf { it.size } + packed.sumOf { it.size }
         val going = listOfNotNull(
-            // 이름만으로 뜻이 통해 제목을 따로 쓰지 않는다
-            projects.takeIf { it.isNotEmpty() }?.let { layout.items(layout.good, it) },
+            sized(layout.good, text.projects, projects),
+            // 낱개 비밀 파일은 비밀 파일에서 한 번만 보여 준다
+            sized(layout.good, text.extras, plan.extras - packed.map { it.path }.toSet()),
             secrets(layout.good, packed, text.pickKey),
             group(NoteKind.GIT_ELSEWHERE, layout.caution),
         )
@@ -43,7 +43,7 @@ internal class PackScreen(
         val staying = Whereabouts.entries.mapNotNull(::leftBehind) + listOfNotNull(
             secrets(layout.caution, left, text.keyOnly),
             layout.detail(text.secretHint).takeIf { left.isNotEmpty() && !selection.picked },
-            group(text.outside, outside(), plan.outside.size, MAX_OUTSIDE),
+            outside(),
         ) + listOf(NoteKind.JUNCTION, NoteKind.SPECIAL, NoteKind.SECRET, NoteKind.REGENERATED).mapNotNull { group(it, layout.minor) }
 
         return listOfNotNull(
@@ -68,27 +68,37 @@ internal class PackScreen(
         return layout.group(mark, title, shown, count)
     }
 
-    /** 두고 갈 프로젝트. 다시 구할 수 있는지에 따라 나누고, 승인받을 것이므로 줄이지 않음 */
-    private fun leftBehind(place: Whereabouts): String? {
-        val names = leaving.filter { it.place == place }.map { "${displayName(root, it.path)} (${text.reasons(it)})" }
-        return group(text.leftBehind(place), names, names.size, mark = if (place == Whereabouts.ON_REMOTE) layout.minor else layout.danger)
+    /** 이름마다 한 줄에 크기와 함께. 낱개로 고른 비밀 파일의 크기도 셈 */
+    private fun sized(mark: String, title: String, paths: Collection<Path>): String? {
+        val sizes = paths.map(::size)
+        val width = sizes.maxOfOrNull { it.length } ?: 0
+        return layout.rows(mark, title, paths.zip(sizes) { path, size -> displayName(root, path) to size.padStart(width) })
     }
 
-    private fun outside(): List<String> {
+    private fun size(path: Path) = formatSize(
+        selection.all.files.filter { it.path.startsWith(path) }.sumOf { it.size } + selection.all.secrets.filter { it.path == path }.sumOf { it.size },
+    )
+
+    /** 두고 갈 프로젝트. 다시 구할 수 있는지에 따라 나누고, 승인받을 것이므로 줄이지 않음 */
+    private fun leftBehind(place: Whereabouts): String? {
+        val mark = if (place == Whereabouts.ON_REMOTE) layout.minor else layout.danger
+        return sized(mark, text.leftBehind(place), leaving.filter { it.place == place }.map { it.path })
+    }
+
+    /** 프로젝트가 아닌 것. 고를 수 있던 것은 크기도 보여 줌 */
+    private fun outside(): String? {
         val (system, others) = plan.outside.partition(::isMacMetadata)
-        return others.map { displayName(root, it) } + countByName(system)
+        val sizes = others.associateWith { if (it in selection.all.extras) size(it) else "" }
+        val width = sizes.values.maxOfOrNull { it.length } ?: 0
+        val names = others.map { displayName(root, it) to sizes.getValue(it).let { size -> if (size.isEmpty()) "" else size.padStart(width) } } + countByName(system).map { it to "" }
+        val shown = names.take(MAX_OUTSIDE) + if (names.size > MAX_OUTSIDE) listOf(text.more(names.size - MAX_OUTSIDE) to "") else emptyList()
+        return layout.rows(layout.minor, text.outside, shown, plan.outside.size)
     }
 
     /** [2] 비밀 파일은 하나도 줄이지 않고 크기와 함께 보여 줌 */
     private fun secrets(mark: String, secrets: List<SecretFile>, keyNote: String): String? {
-        if (secrets.isEmpty()) return null
-        val width = secrets.maxOf { cellWidth(displayName(root, it.path)) }
-        val sizes = secrets.maxOf { formatSize(it.size).length }
-        return layout.item(mark, "${text.secrets} (${secrets.size})") + secrets.joinToString("") {
-            val name = displayName(root, it.path)
-            val key = if (it.bulk) "" else "  ($keyNote)"
-            "\n      $name${" ".repeat(width - cellWidth(name))}  ${gray(formatSize(it.size).padStart(sizes) + key)}"
-        }
+        val sizes = secrets.maxOfOrNull { formatSize(it.size).length } ?: 0
+        return layout.rows(mark, text.secrets, secrets.map { displayName(root, it.path) to formatSize(it.size).padStart(sizes) + if (it.bulk) "" else "  ($keyNote)" })
     }
 }
 

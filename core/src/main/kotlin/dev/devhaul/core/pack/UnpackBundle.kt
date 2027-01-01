@@ -7,6 +7,7 @@ import dev.devhaul.core.git.restoreLineEndings
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption
@@ -58,13 +59,14 @@ enum class RestoreProblemKind {
 
 data class RestoreProblem(val path: String, val kind: RestoreProblemKind)
 
-data class BundledProject(val name: String, val files: Int, val bytes: Long)
+/** @property extra 프로젝트가 아니지만 사용자가 골라 묶은 파일이나 폴더인지 */
+data class BundledProject(val name: String, val files: Int, val bytes: Long, val extra: Boolean = false)
 
 /** 끝까지 검증한 묶음. */
 class BundleContents internal constructor(internal val bundle: Path, internal val password: String, internal val manifest: Manifest) {
     val projects: List<BundledProject> = projectNames(manifest).map { name ->
         val files = manifest.files.filter { isInside(it.path, name) }
-        BundledProject(name, files.size, files.sumOf { it.size })
+        BundledProject(name, files.size, files.sumOf { it.size }, name in manifest.extras)
     }
 
     /** 이 묶음을 연 쪽만 만들 수 있는 값. 다 받았다고 알릴 때 쓴다 */
@@ -139,7 +141,9 @@ fun planRestore(contents: BundleContents, target: Path, system: OperatingSystem?
         if (kind != null) problems.add(RestoreProblem(file.path, kind))
         kind == null
     }
-    return RestorePlan(contents, target, projects, problems, files.associateBy { it.path }, system)
+    // 만들 수 없는 낱개 파일을 남기면 같은 이름의 폴더가 생긴다
+    val excluded = (entries - files.toSet()).mapTo(HashSet()) { it.path }
+    return RestorePlan(contents, target, projects.filter { it.name !in excluded }, problems, files.associateBy { it.path }, system)
 }
 
 /**
@@ -168,7 +172,11 @@ private class Restorer(private val plan: RestorePlan, private val onAdjust: () -
         try {
             plan.projects.forEach {
                 val folder = staging(plan.target, it.name).createParentDirectories()
-                created.add(folder.createDirectory())
+                when {
+                    it.name !in plan.files -> created.add(folder.createDirectory())
+                    folder.exists(LinkOption.NOFOLLOW_LINKS) -> throw FileAlreadyExistsException(folder.toString())
+                    else -> created.add(folder) // 낱개 파일은 내용을 쓸 때 만든다
+                }
             }
             writeFiles()
             manifest.emptyFolders.filter(::isPlanned).forEach { createFolder(it) }

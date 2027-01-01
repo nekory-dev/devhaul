@@ -89,6 +89,45 @@ class UnpackBundleTest {
     }
 
     @Test
+    fun `프로젝트가 아닌 낱개 파일과 폴더도 고른 것만 복원한다`() {
+        write("shop/package.json", "{}")
+        write("team/app/package.json", "{}")
+        write("team/notes.md")
+        write("team/left.md")
+        write("photos/2026/a.jpg")
+        write("photos/id_rsa", "fake")
+        root.resolve("empty").createDirectory()
+        val all = planPack(root).withExtras()
+        val chosen = all.only(setOf("shop", "team/notes.md", "photos", "empty").map(root::resolve).toSet())
+        assertEquals(listOf(root.resolve("team/left.md")), chosen.outside)
+        packBundle(chosen, emptySet(), bundle, password, LIGHT)
+
+        val contents = openBundle(bundle, password)
+        assertEquals(listOf("empty", "photos", "team/notes.md"), contents.projects.filter { it.extra }.map { it.name }.sorted())
+        // 낱개 파일을 복원하지 못하는 예전 버전은 열지 않고 업데이트하라고 한다
+        assertEquals(2, contents.manifest.formatVersion)
+        // 폴더 안의 비밀 파일은 따로 골라야 한다
+        assertEquals(listOf("photos/id_rsa" to NoteKind.SECRET), contents.notes)
+        restore(plan())
+        assertEquals("team/notes.md", target.resolve("team/notes.md").readText())
+        assertEquals("photos/2026/a.jpg", target.resolve("photos/2026/a.jpg").readText())
+        assertTrue(target.resolve("empty").isDirectory())
+        assertFalse(target.resolve("team/left.md").exists() || target.resolve("photos/id_rsa").exists())
+        // 이미 있는 파일은 덮어쓰지 않는다
+        target.resolve("team/notes.md").writeText("new")
+        assertTrue(plan().projects.isEmpty())
+        assertEquals("new", target.resolve("team/notes.md").readText())
+    }
+
+    @Test
+    fun `폴더만 고른 묶음은 예전 버전도 열 수 있다`() {
+        write("shop/package.json", "{}")
+        write("photos/a.jpg")
+        packBundle(planPack(root).withExtras(), emptySet(), bundle, password, LIGHT)
+        assertEquals(1, openBundle(bundle, password).manifest.formatVersion)
+    }
+
+    @Test
     fun `이미 있는 프로젝트와 중단된 복원은 건드리지 않고 나머지만 복원한다`() {
         listOf("a", "b", "c").forEach { write("$it/package.json") }
         pack()
@@ -136,7 +175,7 @@ class UnpackBundleTest {
             forge(listOf(it))
             assertFailsWith<DamagedBundleException>(it) { openBundle(bundle, password) }
         }
-        forge(listOf("p/a"), version = 2)
+        forge(listOf("p/a"), version = 3)
         assertFailsWith<NewerBundleException> { openBundle(bundle, password) }
     }
 

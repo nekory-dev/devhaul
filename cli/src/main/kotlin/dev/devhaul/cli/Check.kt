@@ -25,6 +25,7 @@ import kotlin.io.path.relativeTo
 class Check(
     private val text: Messages,
     private val charset: Charset = System.out.charset(),
+    private val input: UserInput = ConsoleInput,
     private val inspectDocker: () -> DockerCheckup = ::checkDocker,
 ) : CliktCommand(name = "check") {
     private val directory by argument("folder")
@@ -47,8 +48,17 @@ class Check(
             Report(root, checkup, inspection.join())
         }
         val report = if (redact) Redactor().redact(found) else found
-        echo(if (json) renderJson(report, devhaulVersion()) else CheckScreen(text, report, all, charset, terminal.windowWidth()).render())
+        echo(if (json) renderJson(report, devhaulVersion()) else show(report))
         if (report.nothingFound || !report.complete) throw ProgramResult(1)
+    }
+
+    /** 사람이 터미널에서 볼 때는 둘러보게 하고 요약만 남긴다. 다른 곳에 옮길 결과이거나 둘러볼 것이 없으면 글로 낸다 */
+    private fun show(report: Report): String {
+        val screen = CheckScreen(text, report, all, charset, terminal.windowWidth())
+        val browser = CheckBrowser(text, report, charset)
+        if (all || redact || browser.empty || !input.canPick(terminal)) return screen.render()
+        input.pick(browser, terminal)
+        return screen.summary()
     }
 }
 

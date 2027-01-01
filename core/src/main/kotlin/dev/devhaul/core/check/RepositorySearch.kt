@@ -121,7 +121,7 @@ private fun isInsideRepository(dir: Path) = generateSequence(dir.parent) { it.pa
 /** Windows 의 정션은 링크가 아니라 isOther 로 표시된다 */
 internal fun isJunction(attrs: BasicFileAttributes) = attrs.isOther
 
-private fun isJunction(path: Path) = try {
+internal fun isJunction(path: Path) = try {
     Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS).let { it.isDirectory && isJunction(it) }
 } catch (_: IOException) {
     false

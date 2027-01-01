@@ -76,6 +76,26 @@ object English : Messages {
         Severity.UNKNOWN -> "FAILED"
     }
 
+    override fun group(group: CheckGroup) = when (group) {
+        CheckGroup.DANGER -> "Danger"
+        CheckGroup.CAUTION -> "Caution"
+        CheckGroup.DOCKER -> "Docker"
+        CheckGroup.FAILED -> "Not checked"
+    }
+
+    override fun groupHelp(group: CheckGroup) = when (group) {
+        CheckGroup.DANGER -> "Exists only on this computer. You lose it unless you move it."
+        CheckGroup.CAUTION -> "You could lose this. Check whether you need it."
+        CheckGroup.DOCKER -> "pack and send do not move databases and volumes. Move the ones you need yourself."
+        CheckGroup.FAILED -> "devhaul cannot tell whether these are safe. Look at them yourself."
+    }
+
+    override fun projectCount(count: Int) = count(count, "project")
+    override fun itemCount(count: Int) = "$count"
+    override val detailsKey = "R details"
+    override val finishKey = "Enter finish"
+    override val seeAgain = "To see everything as text: devhaul check --all"
+
     override fun title(problem: Problem) = when (problem) {
         Problem.ProjectWithoutGit -> "Not in a Git repository"
         is Problem.NoRemote -> "No remote repository"

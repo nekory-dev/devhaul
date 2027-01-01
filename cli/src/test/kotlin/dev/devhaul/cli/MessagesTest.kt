@@ -54,7 +54,7 @@ class MessagesTest {
     ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
 
     private fun everything(messages: Messages) = with(messages) {
-        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses, checked(1), failures(1), dockerNotFound, moreCautions(1), more(1), skipped("a"), nextStep) +
+        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses, checked(1), failures(1), dockerNotFound, moreCautions(1), more(1), skipped("a"), nextStep, detailsKey, finishKey, seeAgain, projectCount(1)) + CheckGroup.entries.map { group(it) + groupHelp(it) } +
             listOf(commandWithDashes("a"), allHelp, checkingDocker, progress(CheckProgress(1)), progress(CheckProgress(2, 1))) +
             limits + Severity.entries.map(::label) + FindingKind.entries.mapNotNull(::advice) +
             // `running` 처럼 이름만 있는 내용은 언어를 가릴 수 없어 제목과 함께 본다
@@ -62,10 +62,10 @@ class MessagesTest {
     }
 
     private fun everything(messages: PackMessages) = with(messages) {
-        listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
+        listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside, projects, extras, notProject) +
             listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
-            listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B")) +
-            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), turnKeys(null), lossCount(1), reasonsKey, reasonsTitle, backKey, scrollKeys(null), linesOfCode(1), daysWorked(1), almostNoCode, hasReadme, hasDeployment, hasSettings, secretsLater(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
+            listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, 1, "1 B")) +
+            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), turnKeys(null), lossCount(1), reasonsKey, reasonsTitle, backKey, scrollKeys(null), linesOfCode(1), daysWorked(1), hasDeployment, hasSettings, secretsLater(1), moveKeys(null), lastCommit(0), lastCommit(1), lastChange(2), neverWorked, approveLoss(1), approveLeaving(1)) +
             Mark.entries.map(::mark) + Amount.entries.flatMap { listOf(amount(it), amountHelp(it, 30)) } + Whereabouts.entries.flatMap { listOf(place(it), leftBehind(it)) } +
             listOf(confirmNeeded, cancelled, previewHelp, askFolder, noFolder, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
             listOf(packing("a"), verifying, done("a", 1, "1 B"), keepPassword, changed("a"), destinationInside("a"), failed("a"), verifyFailed) +
@@ -73,7 +73,7 @@ class MessagesTest {
     }
 
     private fun everything(messages: UnpackMessages) = with(messages) {
-        listOf(help, bundleHelp, toHelp, previewHelp, askFolder("a"), badFolder, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
+        listOf(projects, extras, help, bundleHelp, toHelp, previewHelp, askFolder("a"), badFolder, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
             listOf(plan(1, 2, "1 B", "a"), nothingToRestore, confirm, confirmNeeded, cancelled, restoring, adjusting, done(1, 2, "a")) +
             listOf(lineEndings(1), missingSecrets, next, notEnoughSpace("1 B", "0 B"), failed("a")) +
             NoteKind.entries.map(::note) + RestoreProblemKind.entries.map(::problem)

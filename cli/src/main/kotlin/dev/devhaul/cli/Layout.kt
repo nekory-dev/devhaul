@@ -43,12 +43,18 @@ internal class Layout(charset: Charset, private val window: Int?) {
     /** [2] 기호가 붙은 한 항목 */
     fun item(mark: String, text: String) = "  $mark " + fold(text, 4).joinToString("\n    ")
 
-    /** 기호가 붙은 이름들. 이름 중간에서는 줄을 바꾸지 않음 */
-    fun items(mark: String, names: List<String>) = "  $mark " + names(names, 4).joinToString("\n    ")
-
     /** [3] 항목과 거기에 속한 이름들. 이름을 줄여 보여 줄 때도 [count] 는 실제 개수. 이름이 없으면 null */
     fun group(mark: String, title: String, names: List<String>, count: Int = names.size) =
         if (names.isEmpty()) null else item(mark, "$title ($count)") + under(names)
+
+    /** 이름마다 한 줄. 크기 같은 짧은 설명은 오른쪽에 맞춤 */
+    fun rows(mark: String, title: String, rows: List<Pair<String, String>>, count: Int = rows.size): String? {
+        if (rows.isEmpty()) return null
+        val names = rows.maxOf { cellWidth(it.first) }
+        return item(mark, "$title ($count)") + rows.joinToString("") { (name, note) ->
+            "\n      $name" + if (note.isEmpty()) "" else " ".repeat(names - cellWidth(name) + 2) + gray(note)
+        }
+    }
 
     fun under(names: List<String>) = names(names, 6).joinToString("") { "\n      ${gray(it)}" }
 
