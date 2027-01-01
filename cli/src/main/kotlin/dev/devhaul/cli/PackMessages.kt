@@ -1,11 +1,13 @@
 package dev.devhaul.cli
 
 import dev.devhaul.core.pack.Amount
+import dev.devhaul.core.pack.Mark
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.Whereabouts
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /** pack 명령의 문장. */
 interface PackMessages {
@@ -60,6 +62,15 @@ interface PackMessages {
     fun lastCommit(date: String): String
     fun lastChange(date: String): String
     val neverWorked: String
+
+    /** 필요해 보이는지와 그렇게 본 이유 */
+    fun mark(mark: Mark): String
+    fun linesOfCode(lines: Int): String
+    fun daysWorked(days: Int): String
+    val almostNoCode: String
+    val hasReadme: String
+    val hasDeployment: String
+    val hasSettings: String
 
     /** 두고 갈 것을 승인받기 전에 보여 주는 제목 */
     fun leftBehind(place: Whereabouts): String
@@ -153,8 +164,8 @@ object EnglishPack : PackMessages {
     }
 
     override fun amountHelp(amount: Amount, days: Long) = when (amount) {
-        Amount.SAFE -> "Leaves only projects that are on a remote and that you have not worked on for $days days."
-        Amount.LIGHT -> "Also leaves projects without Git that have not changed for $days days. They exist only on this computer."
+        Amount.SAFE -> "Leaves only projects that are on a remote, that you have not worked on for $days days, and that do not look needed."
+        Amount.LIGHT -> "Also leaves projects without Git that look unneeded: almost no code, or a short try untouched for $days days. They exist only on this computer."
         Amount.ALL -> "Leaves nothing."
     }
 
@@ -173,6 +184,18 @@ object EnglishPack : PackMessages {
     override fun lastCommit(date: String) = "last commit $date"
     override fun lastChange(date: String) = "last changed $date"
     override val neverWorked = "no date"
+    override fun mark(mark: Mark) = when (mark) {
+        Mark.NEEDED -> "looks needed"
+        Mark.UNSURE -> "not sure"
+        Mark.UNNEEDED -> "looks unneeded"
+    }
+
+    override fun linesOfCode(lines: Int) = "${"%,d".format(Locale.ROOT, lines)} ${if (lines == 1) "line" else "lines"} of code"
+    override fun daysWorked(days: Int) = "worked on ${count(days, "day")}"
+    override val almostNoCode = "almost no code"
+    override val hasReadme = "README"
+    override val hasDeployment = "deployment settings"
+    override val hasSettings = "secret settings"
     override fun leftBehind(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "You leave these. They exist ONLY ON THIS COMPUTER"
         Whereabouts.PARTLY_HERE -> "You leave these. Part of them exists ONLY ON THIS COMPUTER"
@@ -274,8 +297,8 @@ object KoreanPack : PackMessages {
     }
 
     override fun amountHelp(amount: Amount, days: Long) = when (amount) {
-        Amount.SAFE -> "원격에 다 있고 ${days}일 넘게 작업하지 않은 것만 두고 간다."
-        Amount.LIGHT -> "Git 에 없고 ${days}일 넘게 바뀌지 않은 것도 두고 간다. 이 컴퓨터에만 있는 것이다."
+        Amount.SAFE -> "원격에 다 있고 ${days}일 넘게 작업하지 않은 것만 두고 간다. 필요해 보이면 가져간다."
+        Amount.LIGHT -> "Git 에 없고 필요 없어 보이는 것도 두고 간다. 코드가 거의 없거나, 잠깐 만들고 ${days}일 넘게 그대로인 것이다. 이 컴퓨터에만 있다."
         Amount.ALL -> "아무것도 두고 가지 않는다."
     }
 
@@ -294,6 +317,18 @@ object KoreanPack : PackMessages {
     override fun lastCommit(date: String) = "마지막 커밋 $date"
     override fun lastChange(date: String) = "마지막 수정 $date"
     override val neverWorked = "날짜 모름"
+    override fun mark(mark: Mark) = when (mark) {
+        Mark.NEEDED -> "필요해 보임"
+        Mark.UNSURE -> "잘 모르겠음"
+        Mark.UNNEEDED -> "필요 없어 보임"
+    }
+
+    override fun linesOfCode(lines: Int) = "코드 ${"%,d".format(Locale.ROOT, lines)}줄"
+    override fun daysWorked(days: Int) = "${days}일 작업"
+    override val almostNoCode = "코드 거의 없음"
+    override val hasReadme = "README 있음"
+    override val hasDeployment = "배포 설정"
+    override val hasSettings = "비밀 설정"
     override fun leftBehind(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "두고 가는 프로젝트. 이 컴퓨터에만 있음"
         Whereabouts.PARTLY_HERE -> "두고 가는 프로젝트. 일부가 이 컴퓨터에만 있음"
@@ -329,6 +364,19 @@ object KoreanPack : PackMessages {
     override fun destinationInside(project: String) = "묶을 프로젝트 안에는 저장할 수 없다: $project. 다른 폴더를 고른다."
     override fun failed(reason: String) = "묶음을 쓰지 못했다. 남은 용량과 권한을 확인한다: $reason"
     override val verifyFailed = "묶음을 다시 읽은 결과가 달라 지웠다. 저장 장치에 문제가 있을 수 있다."
+}
+
+/** 그렇게 본 이유. 잰 것만 적음 */
+internal fun PackMessages.reasons(project: ProjectStatus): String {
+    val evidence = project.evidence ?: return worked(project)
+    return listOfNotNull(
+        worked(project),
+        if (evidence.lines == 0) almostNoCode else linesOfCode(evidence.lines),
+        daysWorked(evidence.days).takeIf { evidence.days > 0 },
+        hasReadme.takeIf { evidence.readme },
+        hasDeployment.takeIf { evidence.deployment },
+        hasSettings.takeIf { evidence.settings },
+    ).joinToString(", ")
 }
 
 /** 마지막으로 작업한 날. 저장소는 커밋, 아니면 파일의 수정 시각 기준 */

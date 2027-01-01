@@ -8,6 +8,7 @@ import com.github.ajalt.mordant.rendering.TextColors.gray
 import com.github.ajalt.mordant.rendering.TextStyles.bold
 import dev.devhaul.core.pack.Advice
 import dev.devhaul.core.pack.Amount
+import dev.devhaul.core.pack.Mark
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.Whereabouts
@@ -20,7 +21,7 @@ import java.nio.file.Path
  *
  * @param named 사용자가 비밀 파일을 묶으라고 한 프로젝트. 두고 가라고 하지 않는다
  */
-class AmountMenu(root: Path, private val plan: PackPlan, advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
+class AmountMenu(root: Path, private val plan: PackPlan, private val advice: Advice, named: Set<Path>, private val text: PackMessages, charset: Charset) :
     Screen<Set<Path>> {
     private class Option(val amount: Amount, val taking: List<Path>, val leaving: List<ProjectStatus>, val size: Long)
 
@@ -100,11 +101,21 @@ class AmountMenu(root: Path, private val plan: PackPlan, advice: Advice, named: 
 
     private fun draw(row: Row, option: Option, width: Int): String {
         val line = " ${row.name}${" ".repeat(names - cellWidth(row.name))}  ${row.size.padStart(sizes)}"
-        val left = option.leaving.firstOrNull { it.path == row.path } ?: return "  ${brightGreen(marks.danger)}${fit(line, width - 3)}"
-        val before = fit("  ${marks.caution}$line  ${text.worked(left)}  ", width)
-        val place = fit(text.place(left.place), width - cellWidth(before))
-        return gray(before) + if (left.place == Whereabouts.ON_REMOTE) gray(place) else brightRed(place)
+        val status = advice.projects.firstOrNull { it.path == row.path }
+        // 이유는 길 수 있어 잘려도 되는 맨 뒤에 둔다
+        val why = status?.let { "  ${padded(text.mark(advice.mark(it)))}  ${text.reasons(it)}" }.orEmpty()
+        if (option.leaving.none { it.path == row.path }) {
+            val taken = fit(line, width - 3)
+            return "  ${brightGreen(marks.danger)}$taken${gray(fit(why, width - 3 - cellWidth(taken)))}"
+        }
+        val before = fit("  ${marks.caution}$line  ", width)
+        val place = fit(status?.let { text.place(it.place) }.orEmpty(), width - cellWidth(before))
+        val rest = gray(fit(why, width - cellWidth(before) - cellWidth(place)))
+        return gray(before) + (if (status?.place == Whereabouts.ON_REMOTE) gray(place) else brightRed(place)) + rest
     }
+
+    /** 이유가 한 줄로 서게 표시의 너비를 맞춤 */
+    private fun padded(mark: String) = mark + " ".repeat(Mark.entries.maxOf { cellWidth(text.mark(it)) } - cellWidth(mark))
 
     private companion object {
         /** 설명보다 먼저 보여 줄 프로젝트의 수 */

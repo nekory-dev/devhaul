@@ -2,6 +2,7 @@ package dev.devhaul.cli
 
 import com.github.ajalt.mordant.input.KeyboardEvent
 import dev.devhaul.core.pack.Advice
+import dev.devhaul.core.pack.Evidence
 import dev.devhaul.core.pack.PackFile
 import dev.devhaul.core.pack.PackPlan
 import dev.devhaul.core.pack.ProjectStatus
@@ -22,7 +23,7 @@ class AmountMenuTest {
     private val old = Instant.parse("2026-01-15T12:00:00Z")
 
     private fun status(name: String, place: Whereabouts, worked: Instant = old) =
-        ProjectStatus(root.resolve(name), place == Whereabouts.ON_REMOTE, place, worked)
+        ProjectStatus(root.resolve(name), place == Whereabouts.ON_REMOTE, place, worked, Evidence(lines = if (worked == old) 40 else 2000, days = 1))
 
     private val statuses = listOf(
         status("blog", Whereabouts.ON_REMOTE),
@@ -44,14 +45,16 @@ class AmountMenuTest {
     fun `안전한 것에서 시작하고 커서를 옮기면 자리는 그대로이고 기호만 바뀐다`() {
         val menu = menu()
         assertEquals(paths("practice", "shop"), menu.picked)
-        assertContains(menu.text(), "> ● Play it safe     2 projects, 2.0 KB")
-        assertContains(menu.text(), "  ○ blog      1.0 KB  last commit 2026-01-15  on the remote\n  ● practice  1.0 KB\n  ● shop      1.0 KB\n\n  Taking (2)   Leaving (1)")
+        assertContains(menu.text(130), "> ● Play it safe     2 projects, 2.0 KB")
+        assertContains(menu.text(130), "  ○ blog      1.0 KB  on the remote  looks unneeded  last commit 2026-01-15, 40 lines of code")
+        assertContains(menu.text(130), "  ● practice  1.0 KB  looks unneeded")
+        assertContains(menu.text(130), "  ● shop      1.0 KB  looks needed    last changed 2026-06-15, 2,000 lines of code, worked on 1 day\n\n  Taking (2)   Leaving (1)")
         menu.press("ArrowDown")
         assertEquals(paths("shop"), menu.picked)
-        assertContains(menu.text(), "on the remote\n  ○ practice  1.0 KB  last changed 2026-01-15  only on this computer\n  ● shop")
+        assertContains(menu.text(130), "  ○ practice  1.0 KB  only on this computer  looks unneeded")
         menu.press("ArrowDown")
         assertEquals(paths("blog", "practice", "shop"), menu.picked)
-        assertContains(menu.text(), "  ● blog      1.0 KB\n  ● practice  1.0 KB\n  ● shop")
+        assertContains(menu.text(130), "  ● practice  1.0 KB  looks unneeded")
         assertEquals(Screen.Next.DONE, menu.press("Enter"))
         assertEquals(Screen.Next.CANCEL, menu.press("Escape"))
     }

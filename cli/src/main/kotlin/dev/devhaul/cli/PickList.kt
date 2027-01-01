@@ -17,26 +17,29 @@ data class Picked(val projects: Set<Path>, val secrets: Set<Path>)
  * 묶을 프로젝트와 비밀 파일을 고르는 목록. 화면이나 키보드를 직접 다루지 않는다.
  * - 프로젝트는 [taking] 만, 비밀 파일은 [chosen] 만 고른 채로 시작한다
  * - 비밀 파일은 한꺼번에 고를 수 없다
- * - 고르지 않은 프로젝트에는 다시 구할 수 있는지를 적는다
+ * - 프로젝트마다 필요해 보이는지를, 고르지 않은 것에는 다시 구할 수 있는지도 적는다
+ * - 그렇게 본 이유는 커서가 있는 프로젝트의 것만 아래에 적는다
  */
 class PickList(
-    root: Path,
+    private val root: Path,
     plan: PackPlan,
     chosen: Set<Path>,
     private val text: PackMessages,
     charset: Charset,
     taking: Set<Path> = plan.projects.toSet(),
-    advice: Advice? = null,
+    private val advice: Advice? = null,
 ) : Screen<Picked> {
-    private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String) {
+    private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String, val mark: String = "") {
         val isProject get() = path == project
         val label get() = if (isProject) name else INDENT + name
     }
 
     private val rows = plan.projects.flatMap { project ->
         val size = plan.files.filter { it.path.startsWith(project) }.sumOf { it.size }
-        val place = advice?.projects?.firstOrNull { it.path == project }?.let { text.place(it.place) }.orEmpty()
-        listOf(Row(project, project, displayName(root, project), size, place)) +
+        val status = status(project)
+        val place = status?.let { text.place(it.place) }.orEmpty()
+        val mark = status?.let { text.mark(advice!!.mark(it)) }.orEmpty()
+        listOf(Row(project, project, displayName(root, project), size, place, mark)) +
             plan.secrets.filter { it.path.startsWith(project) }.map {
                 Row(it.path, project, displayName(project, it.path), it.size, if (it.bulk) text.pickSecret else text.pickKey)
             }
@@ -49,6 +52,8 @@ class PickList(
     private val sizes = rows.maxOf { formatSize(it.size).length }
     private var cursor = 0
     private var top = 0
+
+    private fun status(project: Path) = advice?.projects?.firstOrNull { it.path == project }
 
     override val picked get() = Picked(projects.toSet(), secrets.toSet())
 
@@ -102,12 +107,14 @@ class PickList(
     override fun lines(width: Int, height: Int): List<String> {
         // 창이 낮으면 안내보다 목록이 먼저다
         val keys = keys(width - 2).takeIf { height >= it.size + 8 }.orEmpty().map { gray("  $it") }
-        val room = (height - keys.size - 5).coerceIn(1, rows.size)
+        val why = status(rows[cursor].project)?.let { listOf(gray(fit("  ${displayName(root, it.path)}: ${text.reasons(it)}", width))) }
+            ?.takeIf { height >= keys.size + 9 }.orEmpty()
+        val room = (height - keys.size - why.size - 5).coerceIn(1, rows.size)
         top = top.coerceIn((cursor - room + 1).coerceAtLeast(0), cursor).coerceAtMost(rows.size - room)
         val names = rows.maxOf { cellWidth(it.label) }
         val shown = rows.subList(top, top + room).mapIndexed { index, row -> draw(row, top + index == cursor, names, width) }
         return listOf(bold(fit(text.pickTitle, width)), if (top > 0) MORE else "") + shown +
-            (if (top + room < rows.size) MORE else "") + fit("  ${count()}", width) + keys
+            (if (top + room < rows.size) MORE else "") + why + fit("  ${count()}", width) + keys
     }
 
     /** 한 줄에 다 못 쓰면 고르는 키와 끝내는 키로 나눔. 키와 그 뜻이 떨어지지 않게 하기 위해서임 */
@@ -122,7 +129,7 @@ class PickList(
         val mark = if (selected) marks.first else marks.second
         val before = (if (here) "> " else "  ") + if (row.isProject) "" else INDENT
         val label = row.label.removePrefix(INDENT)
-        val note = if (row.isProject && selected) "" else row.note
+        val note = if (row.isProject) listOf(row.note.takeIf { !selected }.orEmpty(), row.mark).filter { it.isNotEmpty() }.joinToString("  ") else row.note
         val rest = " $label${" ".repeat(names - cellWidth(row.label))}  ${formatSize(row.size).padStart(sizes)}  $note".trimEnd()
         val line = fit(rest, width - before.length - cellWidth(mark))
         return when {
