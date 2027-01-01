@@ -50,7 +50,7 @@ Backup tools copy what you tell them to. devhaul tells you **what you would forg
 | **Pack**<br>`pack` `unpack` | Choose projects from a list and get one encrypted file for a USB drive or a cloud folder. Every file is checked by SHA-256. Secret files are left out unless you pick them |
 | **Send**<br>`send` `receive` | Straight to a computer on the same network with a one-time code. No account, no server |
 | **Set up**<br>`tools` | Reads which JDK and Node.js your projects need and installs what is missing through `winget`, Homebrew or `apt`, after asking |
-| **Prove**<br>`verify` | Builds, tests and starts your projects on the new computer, and says what is missing when something fails |
+| **Prove**<br>`verify` | Builds, tests and starts your projects on the new computer, and says what is missing when something fails. A [local AI](docs/GUIDE.md#let-a-local-ai-explain-errors) can explain the rest, if you run one |
 
 It adjusts Git settings, line endings, executable permissions and file names when you move between Windows, Linux and macOS. The output is in English or Korean, and `check` can also write JSON for other programs.
 
