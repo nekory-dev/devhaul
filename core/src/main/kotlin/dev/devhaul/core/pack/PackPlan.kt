@@ -27,10 +27,11 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 
 /**
+ * @property modified 마지막으로 바뀐 시각(밀리초)
  * @property executable Git 에 적힌 실행 권한. Git 이 관리하지 않으면 null
  * @property stored 묶음에 적을 위치. macOS 에서는 디스크의 이름과 글자가 다를 수 있음
  */
-data class PackFile(val path: Path, val size: Long, val executable: Boolean? = null, val stored: Path = path)
+data class PackFile(val path: Path, val size: Long, val executable: Boolean? = null, val stored: Path = path, val modified: Long = 0)
 
 /** @property bulk 한꺼번에 고르기에 넣어도 되는지. 키는 하나씩만 고른다 */
 data class SecretFile(val path: Path, val size: Long, val modified: Long, val bulk: Boolean)
@@ -67,6 +68,7 @@ data class PackNote(val path: Path, val kind: NoteKind)
  * @property links 심볼릭 링크. 따라가지 않고 가리키는 곳만 적는다
  * @property secrets 사용자가 골라야 묶는 파일
  * @property outside 프로젝트가 아니어서 묶지 않는 파일과 폴더
+ * @property repositories 묶는 것 안의 모든 저장소
  */
 data class PackPlan(
     val base: Path,
@@ -77,6 +79,7 @@ data class PackPlan(
     val secrets: List<SecretFile>,
     val notes: List<PackNote>,
     val outside: List<Path>,
+    val repositories: List<Path> = emptyList(),
     internal val system: OperatingSystem? = OperatingSystem.detect(),
 ) {
     /** 고른 프로젝트만 남긴다. 뺀 프로젝트 안의 것은 알림에서도 뺀다 */
@@ -90,6 +93,7 @@ data class PackPlan(
             links = links.filter(::kept),
             secrets = secrets.filter { kept(it.path) },
             notes = notes.filter { kept(it.path) },
+            repositories = repositories.filter(::kept),
         )
     }
 }
@@ -111,6 +115,7 @@ internal fun planPack(root: Path, system: OperatingSystem?): PackPlan {
         secrets = collector.secrets,
         notes = (collector.notes + search.unreadable.map { PackNote(it, NoteKind.UNREADABLE) }).distinct().sortedBy { it.path },
         outside = if (projects.isEmpty()) emptyList() else findOutside(root, projects),
+        repositories = search.repositories,
         system = system,
     )
 }
@@ -173,7 +178,8 @@ private class Collector(private val repositories: List<Path>, private val system
                     }
                     else -> {
                         val tracked = repository?.tracked?.get(composed(file, system))
-                        files.add(PackFile(file, attrs.size(), tracked?.executable, tracked?.path ?: composed(file, system)))
+                        val stored = tracked?.path ?: composed(file, system)
+                        files.add(PackFile(file, attrs.size(), tracked?.executable, stored, attrs.lastModifiedTime().toMillis()))
                     }
                 }
                 return FileVisitResult.CONTINUE

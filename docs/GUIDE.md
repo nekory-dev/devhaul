@@ -41,7 +41,9 @@ devhaul pack ~/projects --preview                        # only shows what would
 devhaul pack ~/projects --to /media/usb --secret blog    # also pack the .env files of blog
 ```
 
-- **You choose from a list.** A terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. All projects start selected, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
+- **devhaul suggests what to leave.** If you have not worked on something for 30 days, it asks how much to take. *Play it safe* leaves only projects that are on a remote, with nothing extra on this computer. *Travel light* also leaves old projects without Git, which exist only here. *Take everything* leaves nothing. The screen shows what each choice takes and leaves. "On the remote" means as of your last fetch or push; devhaul does not go online to check.
+- **You decide.** The suggestion only fills in the list below. If you leave projects, devhaul shows them again and asks. If you may lose something, pressing Enter alone is not a yes.
+- **You choose from a list.** A terminal shows your projects and their secret files. Move with the arrow keys, select with Space, continue with Enter, cancel with Esc. Projects start selected unless you chose to leave them, secret files do not. `--yes` skips the list and packs every project, and so does a run outside a terminal.
 - **Secret files are left out unless you pick them.** `--with-secrets` picks all settings such as `.env` after asking you (`--yes` skips the question); keys must be named one by one with `--secret`. The preview lists what is left out. Secrets inside other files, such as a token in `.git/config`, are not detected and are packed.
 - **Not packed:** things that can be recreated (`node_modules`, ignored `build` folders, ...), files that are not in a project, databases in Docker. Symbolic links are recorded but not followed.
 - **Checked before it gets its name.** The file is read back and every SHA-256 is compared. If a file changes while packing, devhaul stops and leaves nothing behind.

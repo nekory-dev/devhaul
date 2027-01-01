@@ -2,7 +2,9 @@ package dev.devhaul.cli
 
 import com.github.ajalt.mordant.rendering.TextColors.gray
 import dev.devhaul.core.pack.NoteKind
+import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.SecretFile
+import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -10,13 +12,13 @@ import kotlin.io.path.name
 /**
  * 묶을 것과 묶지 않는 것을 보여 주는 화면. 뺀 것은 이유와 함께 모두 알린다.
  *
- * @property leftOut 목록에서 고르지 않은 프로젝트
+ * @property leaving 두고 갈 프로젝트
  * @param window 창의 너비. 줄을 바꾸지 않으려면 null
  */
 internal class PackScreen(
     private val text: PackMessages,
     private val selection: Selection,
-    private val leftOut: List<Path>,
+    private val leaving: List<ProjectStatus>,
     charset: Charset,
     window: Int?,
 ) {
@@ -38,10 +40,9 @@ internal class PackScreen(
             group(NoteKind.GIT_ELSEWHERE, layout.caution),
         )
         val failed = NoteKind.entries.filter { it.lost }.mapNotNull { group(it, layout.danger) }
-        val staying = listOfNotNull(
+        val staying = Whereabouts.entries.mapNotNull(::leftBehind) + listOfNotNull(
             secrets(layout.caution, left, text.keyOnly),
             layout.detail(text.secretHint).takeIf { left.isNotEmpty() && !selection.picked },
-            group(text.leftOut, leftOut.map { displayName(root, it) }, leftOut.size),
             group(text.outside, outside(), plan.outside.size, MAX_OUTSIDE),
         ) + listOf(NoteKind.JUNCTION, NoteKind.SPECIAL, NoteKind.SECRET, NoteKind.REGENERATED).mapNotNull { group(it, layout.minor) }
 
@@ -65,6 +66,12 @@ internal class PackScreen(
         if (names.isEmpty()) return null
         val shown = names.take(limit) + if (names.size > limit) listOf(text.more(names.size - limit)) else emptyList()
         return layout.group(mark, title, shown, count)
+    }
+
+    /** 두고 갈 프로젝트. 다시 구할 수 있는지에 따라 나누고, 승인받을 것이므로 줄이지 않음 */
+    private fun leftBehind(place: Whereabouts): String? {
+        val names = leaving.filter { it.place == place }.map { "${displayName(root, it.path)} (${text.worked(it)})" }
+        return group(text.leftBehind(place), names, names.size, mark = if (place == Whereabouts.ON_REMOTE) layout.minor else layout.danger)
     }
 
     private fun outside(): List<String> {
