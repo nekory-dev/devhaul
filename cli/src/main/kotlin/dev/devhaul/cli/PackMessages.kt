@@ -29,6 +29,11 @@ interface PackMessages {
     val stayingTitle: String
     val failedTitle: String
     val outside: String
+    val projects: String
+
+    /** 프로젝트가 아니지만 골라서 묶는 것 */
+    val extras: String
+    val notProject: String
     val secrets: String
     val keyOnly: String
     val secretHint: String
@@ -46,7 +51,7 @@ interface PackMessages {
     val pickSecret: String
     val pickKey: String
     val pickNothing: String
-    fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String): String
+    fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String): String
 
     /** 가져갈 것을 추천하는 화면 */
     val checkingProjects: String
@@ -149,6 +154,9 @@ object EnglishPack : PackMessages {
     override val stayingTitle = "Will NOT be packed"
     override val failedTitle = "COULD NOT BE PACKED"
     override val outside = "Not in a project"
+    override val projects = "Projects"
+    override val extras = "Other files and folders"
+    override val notProject = "not a project"
     override val secrets = "Secret files"
     override val keyOnly = "key, pick one by one"
     override val limits =
@@ -162,8 +170,8 @@ object EnglishPack : PackMessages {
     override val pickSecret = "secret file"
     override val pickKey = "key"
     override val pickNothing = "Select at least one project"
-    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
-        "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}, $size"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String) =
+        "Selected: $projects of ${count(allProjects, "project")}, $secrets of ${count(allSecrets, "secret file")}${if (extras > 0) ", ${count(extras, "other item")}" else ""}, $size"
 
     override val checkingProjects = "Looking at your projects"
     override val amountTitle = "How much do you want to take?"
@@ -288,6 +296,9 @@ object KoreanPack : PackMessages {
     override val stayingTitle = "묶지 않는 것"
     override val failedTitle = "묶지 못하는 것"
     override val outside = "프로젝트에 들어 있지 않음"
+    override val projects = "프로젝트"
+    override val extras = "프로젝트가 아닌 것"
+    override val notProject = "프로젝트 아님"
     override val secrets = "비밀 파일"
     override val keyOnly = "키. 하나씩 골라야 함"
     override val limits =
@@ -301,8 +312,8 @@ object KoreanPack : PackMessages {
     override val pickSecret = "비밀 파일"
     override val pickKey = "키"
     override val pickNothing = "프로젝트를 하나 이상 고른다"
-    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, size: String) =
-        "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개, $size"
+    override fun pickCount(projects: Int, allProjects: Int, secrets: Int, allSecrets: Int, extras: Int, size: String) =
+        "고른 것: 프로젝트 ${allProjects}개 중 ${projects}개, 비밀 파일 ${allSecrets}개 중 ${secrets}개${if (extras > 0) ", 그 밖에 ${extras}개" else ""}, $size"
 
     override val checkingProjects = "프로젝트를 살펴보는 중"
     override val amountTitle = "얼마나 가져갈까?"
@@ -389,8 +400,6 @@ object KoreanPack : PackMessages {
 }
 
 /** 그렇게 본 이유. 잰 것만 적음 */
-internal fun PackMessages.reasons(project: ProjectStatus): String = reasonList(project).joinToString(", ")
-
 internal fun PackMessages.reasonList(project: ProjectStatus): List<String> {
     val evidence = project.evidence ?: return listOf(worked(project))
     return listOfNotNull(

@@ -22,6 +22,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
+import kotlin.io.path.isSymbolicLink
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -68,6 +69,8 @@ data class PackNote(val path: Path, val kind: NoteKind)
  * @property links 심볼릭 링크. 따라가지 않고 가리키는 곳만 적는다
  * @property secrets 사용자가 골라야 묶는 파일
  * @property outside 프로젝트가 아니어서 묶지 않는 파일과 폴더
+ * @property extras [projects] 에 든 것 중 프로젝트가 아닌 파일과 폴더. [withExtras] 로만 생김
+ * @property skipped 앱의 데이터나 설치된 프로그램이라 조사하지 않은 폴더
  * @property repositories 묶는 것 안의 모든 저장소
  */
 data class PackPlan(
@@ -80,6 +83,8 @@ data class PackPlan(
     val notes: List<PackNote>,
     val outside: List<Path>,
     val repositories: List<Path> = emptyList(),
+    val extras: Set<Path> = emptySet(),
+    internal val skipped: List<Path> = emptyList(),
     internal val system: OperatingSystem? = OperatingSystem.detect(),
 ) {
     /** 고른 프로젝트만 남긴다. 뺀 프로젝트 안의 것은 알림에서도 뺀다 */
@@ -94,6 +99,28 @@ data class PackPlan(
             secrets = secrets.filter { kept(it.path) },
             notes = notes.filter { kept(it.path) },
             repositories = repositories.filter(::kept),
+            outside = (outside + removed.filter { it in extras }).sorted(),
+            extras = extras.filterTo(LinkedHashSet(), ::kept),
+        )
+    }
+
+    /** 프로젝트가 아니지만 사용자가 골라 묶을 수 있는 것. 숨긴 것, 링크, 앱의 폴더, 다시 만들 수 있는 것은 아님 */
+    val takeable: List<Path> get() = outside.filter { it !in skipped && isTakeable(it) }
+
+    /** 프로젝트가 아닌 것도 고를 수 있게 [projects] 에 더함. 그 안의 비밀 파일도 골라야 묶음 */
+    fun withExtras(): PackPlan {
+        val extras = takeable
+        val collector = Collector(emptyList(), system)
+        extras.forEach(collector::collect)
+        return copy(
+            projects = projects + extras,
+            files = files + collector.files,
+            emptyFolders = emptyFolders + collector.emptyFolders,
+            links = links + collector.links,
+            secrets = secrets + collector.secrets,
+            notes = (notes + collector.notes).distinct().sortedBy { it.path },
+            outside = outside - extras.toSet(),
+            extras = extras.toSet(),
         )
     }
 }
@@ -116,6 +143,7 @@ internal fun planPack(root: Path, system: OperatingSystem?): PackPlan {
         notes = (collector.notes + search.unreadable.map { PackNote(it, NoteKind.UNREADABLE) }).distinct().sortedBy { it.path },
         outside = if (projects.isEmpty()) emptyList() else findOutside(root, projects),
         repositories = search.repositories,
+        skipped = search.skipped,
         system = system,
     )
 }
@@ -130,6 +158,15 @@ private fun findOutside(dir: Path, projects: List<Path>): List<Path> {
     }
     return children.flatMap { child -> if (projects.any { it.startsWith(child) }) findOutside(child, projects) else listOf(child) }
 }
+
+private fun isTakeable(path: Path): Boolean = try {
+    val hidden = path.name.startsWith(".") || Files.isHidden(path)
+    !hidden && !path.isSymbolicLink() && !isJunction(path) && path.name !in TOOL_FOLDERS && (path.isDirectory() || path.isRegularFile())
+} catch (e: IOException) {
+    false
+}
+
+private val TOOL_FOLDERS = setOf("node_modules", ".gradle", ".venv", "venv")
 
 /** 프로젝트의 파일을 묶을 것, 비밀 파일, 뺄 것으로 나눈다. */
 private class Collector(private val repositories: List<Path>, private val system: OperatingSystem?) {
@@ -238,7 +275,6 @@ private class Collector(private val repositories: List<Path>, private val system
 
     private companion object {
         val BUILD_FOLDERS = setOf("build", "target")
-        val TOOL_FOLDERS = setOf("node_modules", ".gradle", ".venv", "venv")
     }
 }
 

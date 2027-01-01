@@ -1,6 +1,5 @@
 package dev.devhaul.cli
 
-import com.github.ajalt.mordant.animation.textAnimation
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.input.enterRawMode
 import com.github.ajalt.mordant.terminal.Terminal
@@ -19,22 +18,34 @@ interface Screen<T> {
     enum class Next { CONTINUE, DONE, CANCEL }
 }
 
-/** 터미널에 화면을 그리고 키를 받는다. 취소하면 null */
+/**
+ * 터미널에 화면을 그리고 키를 받는다. 취소하면 null
+ * - 그리는 동안 터미널의 보조 화면을 쓴다. 끝나면 원래 화면으로 돌아가므로, 창의 크기를 바꿔도 그리던 글이 남지 않는다
+ */
 internal fun <T> Screen<T>.show(terminal: Terminal): T? {
-    val animation = terminal.textAnimation<String> { it }
     terminal.cursor.hide(showOnExit = true)
+    terminal.rawPrint(OPEN)
     try {
         return terminal.enterRawMode().use { keys ->
             var next = Screen.Next.CONTINUE
             while (next == Screen.Next.CONTINUE) {
                 terminal.updateSize()
-                animation.update(lines(terminal.size.width - 2, terminal.size.height).joinToString("\n"))
+                val drawn = terminal.render(lines(terminal.size.width - 2, terminal.size.height).joinToString("\n"))
+                terminal.rawPrint(HOME + drawn.lines().joinToString("") { it + NEXT_LINE } + CLEAR_REST)
                 next = press(keys.readKey())
             }
             picked.takeIf { next == Screen.Next.DONE }
         }
     } finally {
-        animation.clear()
+        terminal.rawPrint(CLOSE)
         terminal.cursor.show()
     }
 }
+
+private const val OPEN = "\u001B[?1049h"
+private const val CLOSE = "\u001B[?1049l"
+private const val HOME = "\u001B[H"
+
+/** 앞에 그린 긴 줄의 나머지를 지우고 다음 줄로 감 */
+private const val NEXT_LINE = "\u001B[K\r\n"
+private const val CLEAR_REST = "\u001B[J"

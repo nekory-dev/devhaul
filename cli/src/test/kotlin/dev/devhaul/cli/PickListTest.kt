@@ -91,6 +91,29 @@ class PickListTest {
     }
 
     @Test
+    fun `프로젝트가 아닌 것은 빼고 시작하고 전체에도 넣지 않는다`() {
+        val memo = root.resolve("memo.md")
+        val pem = root.resolve("server.pem")
+        val plan = plan(listOf(blog, shop, memo, pem)).let { plan ->
+            plan.copy(files = plan.files.filter { !it.path.startsWith(pem) }, secrets = plan.secrets + SecretFile(pem, 5, 0, bulk = false), extras = setOf(memo, pem))
+        }
+        val list = list(plan)
+        fun screen() = list.lines(90, 24).joinToString("\n").replace(Regex("\u001B\\[[0-9;]*m"), "")
+        assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
+        assertContains(screen(), "> ○ memo.md")
+        assertContains(screen(), "1.0 KB  not a project\n  ○ server.pem")
+        list.press("a", "a")
+        assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
+        // 낱개 비밀 파일은 한 줄이고, 그 줄을 고르면 비밀 파일도 고른 것이다
+        list.press(" ", "ArrowDown", " ")
+        assertEquals(Picked(setOf(blog, shop, memo, pem), setOf(pem)), list.picked)
+        assertContains(screen(), "2 of 2 projects")
+        assertContains(screen(), "2 other items")
+        list.press(" ")
+        assertEquals(Picked(setOf(blog, shop, memo), emptySet()), list.picked)
+    }
+
+    @Test
     fun `Esc 와 Ctrl C 는 취소한다`() {
         assertEquals(Screen.Next.CANCEL, list().press("Escape"))
         assertEquals(Screen.Next.CANCEL, list().press(KeyboardEvent("c", ctrl = true)))

@@ -22,6 +22,7 @@ import kotlin.io.path.fileSize
 import kotlin.io.path.inputStream
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.moveTo
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import kotlin.io.path.pathString
 import kotlin.io.path.readAttributes
@@ -169,10 +170,19 @@ private class BundleWriter(private val plan: PackPlan, private val secrets: Set<
         Files.getFileAttributeView(file, PosixFileAttributeView::class.java)
             ?.readAttributes()?.permissions()?.contains(PosixFilePermission.OWNER_EXECUTE)
 
-    private fun manifest(files: List<FileEntry>) = Manifest(
-        formatVersion = FORMAT_VERSION,
+    private fun manifest(files: List<FileEntry>): Manifest {
+        val single = plan.extras.filter { it.isRegularFile() }.toSet()
+        // 읽지 못한 낱개 파일을 적으면 풀 때 같은 이름의 폴더가 생긴다
+        val written = files.mapTo(HashSet()) { it.path }
+        val packed = plan.projects.filter { it !in single || composedName(it) in written }
+        return manifest(files, packed, if (single.isEmpty()) FOLDERS_ONLY_VERSION else FORMAT_VERSION)
+    }
+
+    private fun manifest(files: List<FileEntry>, projects: List<Path>, version: Int) = Manifest(
+        formatVersion = version,
         os = plan.system?.name?.lowercase(),
-        projects = plan.projects.map(::composedName),
+        projects = projects.map(::composedName),
+        extras = projects.filter { it in plan.extras }.map(::composedName),
         files = files,
         emptyFolders = plan.emptyFolders.map(::composedName),
         links = plan.links.map { LinkEntry(composedName(it), it.readSymbolicLink().pathString) },

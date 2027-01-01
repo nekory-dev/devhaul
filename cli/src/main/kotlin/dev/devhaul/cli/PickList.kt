@@ -8,6 +8,7 @@ import com.github.ajalt.mordant.rendering.TextColors.gray
 import com.github.ajalt.mordant.rendering.TextStyles.bold
 import dev.devhaul.core.pack.Advice
 import dev.devhaul.core.pack.PackPlan
+import dev.devhaul.core.pack.SecretFile
 import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
@@ -18,17 +19,17 @@ data class Picked(val projects: Set<Path>, val secrets: Set<Path>)
 /**
  * 묶을 프로젝트와 비밀 파일을 고르는 목록. 화면이나 키보드를 직접 다루지 않는다.
  * - 프로젝트는 [taking] 만, 비밀 파일은 [chosen] 만 고른 채로 시작한다
- * - 비밀 파일은 한꺼번에 고를 수 없다
- * - 두고 가기로 한 것을 맨 위에 둔다. 고르는 동안 자리는 바뀌지 않는다
+ * - 비밀 파일과 프로젝트가 아닌 것은 한꺼번에 고를 수 없다
+ * - 두고 가기로 한 프로젝트와 프로젝트가 아닌 것을 맨 위에 둔다. 고르는 동안 자리는 바뀌지 않는다
  * - 필요해 보이는지와 이유는 따로 여는 화면에 있다
  */
 class PickList(
     private val root: Path,
-    plan: PackPlan,
+    private val plan: PackPlan,
     chosen: Set<Path>,
     private val text: PackMessages,
     private val charset: Charset,
-    taking: Set<Path> = plan.projects.toSet(),
+    taking: Set<Path> = plan.projects.toSet() - plan.extras,
     private val advice: Advice? = null,
 ) : Screen<Picked> {
     private class Row(val path: Path, val project: Path, val name: String, val size: Long, val note: String = "") {
@@ -36,11 +37,13 @@ class PickList(
         val label get() = if (isProject) name else INDENT + name
     }
 
-    private val rows = plan.projects.sortedBy { it in taking }.flatMap { project ->
+    private val rows = plan.projects.sortedBy { if (it in taking) 2 else if (it in plan.extras) 1 else 0 }.flatMap { project ->
+        val single = plan.secrets.find { it.path == project }
+        if (single != null) return@flatMap listOf(Row(project, project, displayName(root, project), single.size, note(single)))
         val size = plan.files.filter { it.path.startsWith(project) }.sumOf { it.size }
-        listOf(Row(project, project, displayName(root, project), size)) +
+        listOf(Row(project, project, displayName(root, project), size, if (project in plan.extras) text.notProject else "")) +
             plan.secrets.filter { it.path.startsWith(project) }.map {
-                Row(it.path, project, displayName(project, it.path), it.size, if (it.bulk) text.pickSecret else text.pickKey)
+                Row(it.path, project, displayName(project, it.path), it.size, note(it))
             }
     }
     private val projects = taking.toMutableSet()
@@ -52,6 +55,8 @@ class PickList(
     private var cursor = 0
     private var top = 0
     private var reasons: ReasonsScreen? = null
+
+    private fun note(secret: SecretFile) = if (secret.bulk) text.pickSecret else text.pickKey
 
     override val picked get() = Picked(projects.toSet(), secrets.toSet())
 
@@ -88,13 +93,17 @@ class PickList(
                 projects.add(row.project)
             }
             projects.remove(row.path) -> secrets.removeIf { it.startsWith(row.path) }
-            else -> projects.add(row.path)
+            else -> {
+                projects.add(row.path)
+                // 낱개 파일이 비밀 파일이면 그 줄을 고른 것이 곧 비밀 파일을 고른 것이다
+                if (plan.secrets.any { it.path == row.path }) secrets.add(row.path)
+            }
         }
     }
 
     private fun toggleAll() {
-        val all = rows.filter { it.isProject }.map { it.path }
-        if (projects.size == all.size) {
+        val all = plan.projects - plan.extras
+        if (projects.containsAll(all)) {
             projects.clear()
             secrets.clear()
         } else {
@@ -113,12 +122,13 @@ class PickList(
         val keys = keys(width - 2).takeIf { height >= it.size + 8 }.orEmpty().map { gray("  $it") }
         val lost = advice?.projects.orEmpty().count { it.path !in projects && it.place != Whereabouts.ON_REMOTE }
         val loss = lossLines(text, lost, width).takeIf { height >= keys.size + it.size + 8 }.orEmpty()
-        val room = (height - keys.size - loss.size - 5).coerceIn(1, rows.size)
+        val count = foldWords(count(), width - 2).map { fit("  $it", width) }
+        val room = (height - keys.size - loss.size - count.size - 4).coerceIn(1, rows.size)
         top = top.coerceIn((cursor - room + 1).coerceAtLeast(0), cursor).coerceAtMost(rows.size - room)
         val names = rows.maxOf { cellWidth(it.label) }
         val shown = rows.subList(top, top + room).mapIndexed { index, row -> draw(row, top + index == cursor, names, width) }
         return listOf(bold(fit(text.pickTitle, width)), if (top > 0) MORE else "") + shown +
-            (if (top + room < rows.size) MORE else "") + fit("  ${count()}", width) + loss + keys
+            (if (top + room < rows.size) MORE else "") + count + loss + keys
     }
 
     private fun keys(width: Int): List<String> {
@@ -146,7 +156,8 @@ class PickList(
     private fun count(): String {
         if (projects.isEmpty()) return text.pickNothing
         val size = rows.filter { it.path in projects || it.path in secrets }.sumOf { it.size }
-        return text.pickCount(projects.size, rows.count { it.isProject }, secrets.size, rows.count { !it.isProject }, formatSize(size))
+        val extras = projects.count { it in plan.extras }
+        return text.pickCount(projects.size - extras, plan.projects.size - plan.extras.size, secrets.size, plan.secrets.size, extras, formatSize(size))
     }
 
     private companion object {

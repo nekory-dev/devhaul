@@ -18,6 +18,8 @@ interface UnpackMessages {
     val damaged: String
     val newer: String
 
+    val projects: String
+    val extras: String
     fun contents(projects: Int, files: Int, size: String): String
 
     /** 왜 없는지. 묶음에 없다는 말은 제목에 있다 */
@@ -58,6 +60,8 @@ object EnglishUnpack : UnpackMessages {
     override val damaged = "The bundle is damaged or incomplete. Nothing was restored. Copy it again from the old computer."
     override val newer = "This bundle was made by a newer devhaul. Update devhaul and try again. Nothing was written."
 
+    override val projects = "Projects"
+    override val extras = "Other files and folders"
     override fun contents(projects: Int, files: Int, size: String) =
         "The bundle is intact: ${count(projects, "project")}, ${count(files, "file")}, $size"
 
@@ -122,6 +126,8 @@ object KoreanUnpack : UnpackMessages {
     override val damaged = "묶음이 손상됐거나 끝까지 복사되지 않았다. 아무것도 복원하지 않았다. 옛 컴퓨터에서 다시 복사한다."
     override val newer = "더 새로운 devhaul 로 만든 묶음이다. devhaul 을 새 버전으로 바꾸고 다시 실행한다. 아무것도 쓰지 않았다."
 
+    override val projects = "프로젝트"
+    override val extras = "프로젝트가 아닌 것"
     override fun contents(projects: Int, files: Int, size: String) = "묶음에 이상이 없다: 프로젝트 ${projects}개, 파일 ${files}개, $size"
 
     override fun note(kind: NoteKind) = when (kind) {

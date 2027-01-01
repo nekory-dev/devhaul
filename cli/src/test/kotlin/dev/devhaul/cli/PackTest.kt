@@ -73,6 +73,7 @@ class PackTest {
         val result = pack()
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
+        assertContains(result.stdout, "  ● 프로젝트 (1)\n      shop-api  ")
         assertContains(result.stdout, "묶지 않는 것\n  ○ 비밀 파일 (2)")
         assertContains(result.stdout, "아무것도 쓰지 않았다")
         assertFalse("fake-value" in result.output)
@@ -103,7 +104,7 @@ class PackTest {
         listOf("._a", "._b", "photo.jpg").forEach { root.resolve("projects/$it").writeText("") }
         val output = pack().stdout
         assertContains(output, "node_modules (2)")
-        assertContains(output, "photo.jpg, ._* (2)")
+        assertContains(output, "      photo.jpg\n      ._* (2)")
         assertContains(output, "Docker 의 DB")
     }
 
@@ -174,10 +175,28 @@ class PackTest {
         val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), "y", good, good))
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
-        assertContains(result.stdout, "● 두고 가는 프로젝트. 이 컴퓨터에만 있음 (1)\n      blog (마지막 수정 ")
+        assertContains(result.stdout, "● 두고 가는 프로젝트. 이 컴퓨터에만 있음 (1)\n      blog  2 B\n")
         assertContains(result.stdout, "● 비밀 파일 (1)")
         assertContains(result.stdout, "○ 비밀 파일 (1)")
         assertEquals(1, bundles().size)
+    }
+
+    @Test
+    fun `프로젝트가 아닌 것도 목록에서 골라 묶고 복원한다`() {
+        project()
+        listOf("memo.md", "server.pem", "other.txt").forEach { root.resolve("projects/$it").writeText("fake") }
+        // memo.md, other.txt, server.pem, shop-api 순서다
+        val result = pack("--to", usb.pathString, input = Keys(listOf(" ", "ArrowDown", "ArrowDown", " ", "Enter"), good, good))
+        assertEquals(0, result.statusCode, result.output)
+        assertContains(result.stdout, "묶을 것: 프로젝트 1개")
+        assertContains(result.stdout, "  ● 프로젝트가 아닌 것 (1)\n      memo.md  4 B\n  ● 비밀 파일 (1)\n      server.pem  4 B  (키)\n")
+        assertContains(result.stdout, "  ○ 프로젝트에 들어 있지 않음 (1)\n      other.txt  4 B")
+        val target = root.resolve("new")
+        val restored = Unpack(Korean, Answers(good, "y"), charset = Charsets.UTF_8).test(listOf(usb.resolve(bundles().single()).pathString, "--to", target.pathString))
+        assertEquals(0, restored.statusCode, restored.output)
+        assertContains(restored.stdout, "  ● 프로젝트가 아닌 것 (2)\n      memo.md     4 B")
+        assertContains(restored.stdout, "프로젝트 1개, 파일")
+        assertEquals(listOf("memo.md", "server.pem", "shop-api"), target.listDirectoryEntries().map { it.name }.sorted())
     }
 
     private fun old(name: String) {
@@ -193,7 +212,7 @@ class PackTest {
         val result = pack("--to", usb.pathString, input = Keys(listOf("ArrowDown", "Enter", "Enter"), "y", good, good))
         assertEquals(0, result.statusCode, result.output)
         assertContains(result.stdout, "묶을 것: 프로젝트 1개")
-        assertContains(result.stdout, "이 컴퓨터에만 있음 (1)\n      practice (마지막 수정 ")
+        assertContains(result.stdout, "이 컴퓨터에만 있음 (1)\n      practice  2 B\n")
         assertEquals(1, bundles().size)
     }
 

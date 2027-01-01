@@ -29,10 +29,17 @@ import kotlin.io.path.inputStream
 
 internal const val FILES = "files/"
 internal const val MANIFEST = "manifest.json"
-internal const val FORMAT_VERSION = 1
+
+/** 읽을 수 있는 가장 새 형식. 2 는 프로젝트가 아닌 낱개 파일이 든 묶음이고, 예전 버전은 복원하지 못함 */
+internal const val FORMAT_VERSION = 2
+internal const val FOLDERS_ONLY_VERSION = 1
 internal const val BUFFER_SIZE = 1 shl 16
 
-/** 묶음의 내용. 경로는 기준 폴더부터이고 구분자는 `/` */
+/**
+ * 묶음의 내용. 경로는 기준 폴더부터이고 구분자는 `/`
+ *
+ * @property extras [projects] 에 든 것 중 프로젝트가 아닌 파일과 폴더
+ */
 @Serializable
 internal data class Manifest(
     val formatVersion: Int,
@@ -42,6 +49,7 @@ internal data class Manifest(
     val emptyFolders: List<String>,
     val links: List<LinkEntry>,
     val notes: List<NoteEntry>,
+    val extras: List<String> = emptyList(),
 )
 
 /** @property executable 실행 권한. Windows 처럼 알 수 없으면 null */

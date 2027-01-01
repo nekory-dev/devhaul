@@ -62,9 +62,9 @@ class MessagesTest {
     }
 
     private fun everything(messages: PackMessages) = with(messages) {
-        listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
+        listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside, projects, extras, notProject) +
             listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
-            listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B")) +
+            listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, 1, "1 B")) +
             listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), turnKeys(null), lossCount(1), reasonsKey, reasonsTitle, backKey, scrollKeys(null), linesOfCode(1), daysWorked(1), almostNoCode, hasReadme, hasDeployment, hasSettings, secretsLater(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
             Mark.entries.map(::mark) + Amount.entries.flatMap { listOf(amount(it), amountHelp(it, 30)) } + Whereabouts.entries.flatMap { listOf(place(it), leftBehind(it)) } +
             listOf(confirmNeeded, cancelled, previewHelp, askFolder, noFolder, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
@@ -73,7 +73,7 @@ class MessagesTest {
     }
 
     private fun everything(messages: UnpackMessages) = with(messages) {
-        listOf(help, bundleHelp, toHelp, previewHelp, askFolder("a"), badFolder, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
+        listOf(projects, extras, help, bundleHelp, toHelp, previewHelp, askFolder("a"), badFolder, yesHelp, password, verifying, wrongPassword, tryAgain, damaged, newer, contents(1, 2, "1 B"), absentTitle, lostTitle, preview) +
             listOf(plan(1, 2, "1 B", "a"), nothingToRestore, confirm, confirmNeeded, cancelled, restoring, adjusting, done(1, 2, "a")) +
             listOf(lineEndings(1), missingSecrets, next, notEnoughSpace("1 B", "0 B"), failed("a")) +
             NoteKind.entries.map(::note) + RestoreProblemKind.entries.map(::problem)
