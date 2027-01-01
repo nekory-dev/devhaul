@@ -58,6 +58,16 @@ interface PackMessages {
     fun leaving(projects: Int): String
     fun secretsLater(count: Int): String
     fun moveKeys(arrows: String?): String
+
+    /** 목록을 넘기는 키. [arrows] 는 좌우 화살표 */
+    fun turnKeys(arrows: String?): String
+    fun lossCount(count: Int): String
+
+    /** 이유 보기 */
+    val reasonsKey: String
+    val reasonsTitle: String
+    val backKey: String
+    fun scrollKeys(arrows: String?): String
     fun place(place: Whereabouts): String
     fun lastCommit(date: String): String
     fun lastChange(date: String): String
@@ -174,6 +184,12 @@ object EnglishPack : PackMessages {
     override fun leaving(projects: Int) = "Leaving ($projects)"
     override fun secretsLater(count: Int) = "You choose ${count(count, "secret file")} on the next screen"
     override fun moveKeys(arrows: String?) = "${arrows ?: "Up/Down"} move"
+    override fun turnKeys(arrows: String?) = "${arrows ?: "Left/Right"} scroll projects"
+    override fun lossCount(count: Int) = "$count of the projects left behind could be lost if you wipe this computer"
+    override val reasonsKey = "R reasons"
+    override val reasonsTitle = "Why each project looks needed or not"
+    override val backKey = "Esc back"
+    override fun scrollKeys(arrows: String?) = "${arrows ?: "Up/Down"} scroll"
     override fun place(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "only on this computer"
         Whereabouts.PARTLY_HERE -> "partly only on this computer"
@@ -307,6 +323,12 @@ object KoreanPack : PackMessages {
     override fun leaving(projects: Int) = "두고 감 ($projects)"
     override fun secretsLater(count: Int) = "비밀 파일 ${count}개는 다음 화면에서 고른다"
     override fun moveKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 이동"
+    override fun turnKeys(arrows: String?) = "${arrows ?: "좌우 화살표"} 목록 넘기기"
+    override fun lossCount(count: Int) = "두고 가는 것 중 ${count}개는 이 컴퓨터를 지우면 잃을 수 있다"
+    override val reasonsKey = "R 이유 보기"
+    override val reasonsTitle = "필요해 보이는지 짐작한 이유"
+    override val backKey = "Esc 돌아가기"
+    override fun scrollKeys(arrows: String?) = "${arrows ?: "위아래 화살표"} 넘기기"
     override fun place(place: Whereabouts) = when (place) {
         Whereabouts.ONLY_HERE -> "이 컴퓨터에만 있음"
         Whereabouts.PARTLY_HERE -> "일부가 이 컴퓨터에만 있음"
@@ -367,8 +389,10 @@ object KoreanPack : PackMessages {
 }
 
 /** 그렇게 본 이유. 잰 것만 적음 */
-internal fun PackMessages.reasons(project: ProjectStatus): String {
-    val evidence = project.evidence ?: return worked(project)
+internal fun PackMessages.reasons(project: ProjectStatus): String = reasonList(project).joinToString(", ")
+
+internal fun PackMessages.reasonList(project: ProjectStatus): List<String> {
+    val evidence = project.evidence ?: return listOf(worked(project))
     return listOfNotNull(
         worked(project),
         if (evidence.lines == 0) almostNoCode else linesOfCode(evidence.lines),
@@ -376,7 +400,7 @@ internal fun PackMessages.reasons(project: ProjectStatus): String {
         hasReadme.takeIf { evidence.readme },
         hasDeployment.takeIf { evidence.deployment },
         hasSettings.takeIf { evidence.settings },
-    ).joinToString(", ")
+    )
 }
 
 /** 마지막으로 작업한 날. 저장소는 커밋, 아니면 파일의 수정 시각 기준 */

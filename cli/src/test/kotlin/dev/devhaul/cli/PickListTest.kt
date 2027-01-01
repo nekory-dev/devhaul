@@ -68,21 +68,26 @@ class PickListTest {
     }
 
     @Test
-    fun `필요해 보이는지를 적고 이유는 커서가 있는 것만 적는다`() {
+    fun `두고 가기로 한 것을 위에 두고 잃을 수 있으면 알린다`() {
         val now = Instant.parse("2026-06-15T12:00:00Z")
         val statuses = listOf(
-            ProjectStatus(blog, false, Whereabouts.ONLY_HERE, now - Duration.ofDays(90), Evidence(lines = 20, days = 1)),
-            ProjectStatus(shop, false, Whereabouts.ONLY_HERE, now, Evidence(lines = 1500, days = 4)),
+            ProjectStatus(blog, false, Whereabouts.ONLY_HERE, now, Evidence(lines = 1500, days = 4)),
+            ProjectStatus(shop, false, Whereabouts.ONLY_HERE, now - Duration.ofDays(90), Evidence(lines = 20, days = 1)),
         )
-        val list = PickList(root, plan(), emptySet(), EnglishPack, Charsets.UTF_8, taking = setOf(shop), advice = Advice(statuses, now))
+        val list = PickList(root, plan(), emptySet(), EnglishPack, Charsets.UTF_8, taking = setOf(blog), advice = Advice(statuses, now))
         fun screen(height: Int = 24) = list.lines(90, height).joinToString("\n").replace(Regex("\u001B\\[[0-9;]*m"), "")
-        assertContains(screen(), "only on this computer  looks unneeded")
-        assertContains(screen(), "KB  looks needed")
-        assertContains(screen(), "blog: last changed 2026-03-17, 20 lines of code")
-        assertFalse("1,500" in screen())
-        list.press("ArrowDown")
-        assertContains(screen(), "shop: last changed 2026-06-15, 1,500 lines of code, worked on 4 days")
+        assertTrue(screen().indexOf("○ shop") in 0 until screen().indexOf("● blog"), screen())
+        assertContains(screen(), "1 of the projects left behind could be lost")
+        assertFalse("looks" in screen())
         for (height in 6..14) assertTrue(list.lines(90, height).size < height, "$height")
+        list.press("r")
+        assertContains(screen(), "looks unneeded (1)\n  shop\n")
+        assertEquals(Screen.Next.CONTINUE, list.press("Enter"))
+        list.press(" ")
+        assertEquals(setOf(blog, shop), list.picked.projects)
+        assertFalse("could be lost" in screen())
+        // 고르는 동안 자리는 바뀌지 않는다
+        assertTrue(screen().indexOf("● shop") in 0 until screen().indexOf("● blog"), screen())
     }
 
     @Test
