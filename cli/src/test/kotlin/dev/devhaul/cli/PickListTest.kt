@@ -55,6 +55,25 @@ class PickListTest {
     }
 
     @Test
+    fun `휠은 목록을 넘기고 커서는 보이는 곳 안에 있으며 고른 것은 바뀌지 않는다`() {
+        val projects = List(40) { root.resolve("p%02d".format(it)) }
+        val list = list(plan(projects).copyWithoutSecrets())
+        fun cursor() = list.lines(80, 20).map { it.replace(Regex("\u001B\\[[0-9;]*m"), "") }.single { it.startsWith("> ") }.substring(4, 7)
+        val before = list.picked
+        assertEquals("p00", cursor())
+        list.scroll(3)
+        assertEquals("p03", cursor())
+        list.scroll(1000)
+        val last = cursor()
+        assertTrue(last > "p20", last)
+        list.scroll(-1000)
+        assertTrue(cursor() < last)
+        assertEquals(before, list.picked)
+    }
+
+    private fun PackPlan.copyWithoutSecrets() = PackPlan(base, projects, files, emptyFolders, links, emptyList(), notes, outside)
+
+    @Test
     fun `전체를 골라도 비밀 파일은 고르지 않는다`() {
         val list = list()
         list.press("a")

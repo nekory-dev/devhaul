@@ -12,6 +12,9 @@ class HeadedTest {
             picked++
             return Screen.Next.DONE
         }
+        override fun scroll(lines: Int) {
+            picked += lines
+        }
         override fun lines(width: Int, height: Int) = List(height - 1) { "$it" }
     }
 
@@ -23,6 +26,8 @@ class HeadedTest {
         assertEquals(listOf("> devhaul check projects", "", "0"), screen.text(80, 24).take(3))
         assertEquals(Screen.Next.DONE, screen.press(KeyboardEvent("Enter")))
         assertEquals(1, screen.picked)
+        screen.scroll(3)
+        assertEquals(4, screen.picked)
     }
 
     @Test

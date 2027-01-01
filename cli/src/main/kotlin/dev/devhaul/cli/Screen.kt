@@ -2,6 +2,8 @@ package dev.devhaul.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.mordant.input.KeyboardEvent
+import com.github.ajalt.mordant.input.MouseEvent
+import com.github.ajalt.mordant.input.MouseTracking
 import com.github.ajalt.mordant.input.enterRawMode
 import com.github.ajalt.mordant.rendering.TextColors.brightCyan
 import com.github.ajalt.mordant.terminal.Terminal
@@ -16,6 +18,9 @@ interface Screen<T> {
 
     /** 누른 키를 반영하고 이어서 할 일을 알림 */
     fun press(event: KeyboardEvent): Next
+
+    /** 마우스 휠을 굴림. 고른 것은 바꾸지 않고 목록만 넘김 */
+    fun scroll(lines: Int)
 
     /** 창에 들어가는 만큼 그림 */
     fun lines(width: Int, height: Int): List<String>
@@ -51,7 +56,7 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
     terminal.cursor.hide(showOnExit = true)
     terminal.rawPrint(OPEN)
     try {
-        return terminal.enterRawMode().use { keys ->
+        return terminal.enterRawMode(MouseTracking.Normal).use { keys ->
             var next = Screen.Next.CONTINUE
             while (next == Screen.Next.CONTINUE) {
                 val size = terminal.updateSize()
@@ -59,9 +64,11 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
                 val frame = HOME + drawn.lines().joinToString("") { it + NEXT_LINE } + CLEAR_REST + HOME
                 terminal.rawPrint(if (themed) Theme.START + Theme.paint(frame) else frame)
                 while (true) {
-                    val key = keys.readKeyOrNull(RESIZE_CHECK)
-                    if (key != null) next = press(key)
-                    if (key != null || terminal.updateSize() != size) break
+                    val event = keys.readEventOrNull(RESIZE_CHECK)
+                    val wheel = (event as? MouseEvent)?.let { if (it.wheelUp) -WHEEL_LINES else if (it.wheelDown) WHEEL_LINES else 0 } ?: 0
+                    if (event is KeyboardEvent) next = press(event)
+                    if (wheel != 0) scroll(wheel)
+                    if (event is KeyboardEvent || wheel != 0 || terminal.updateSize() != size) break
                 }
             }
             picked.takeIf { next == Screen.Next.DONE }
@@ -72,6 +79,8 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
     }
 }
 
+/** 휠을 한 칸 굴리면 넘어가는 줄. 대부분의 프로그램과 같음 */
+private const val WHEEL_LINES = 3
 private val RESIZE_CHECK = 50.milliseconds
 
 /** 보조 화면을 열고, 창보다 긴 줄이 다음 줄로 넘어가 자리가 어긋나지 않게 함 */

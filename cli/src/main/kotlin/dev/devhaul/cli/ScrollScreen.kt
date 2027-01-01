@@ -31,6 +31,8 @@ class ScrollScreen(private val title: String, private val text: PackMessages, ch
         return Screen.Next.CONTINUE
     }
 
+    override fun scroll(lines: Int) = pager.move(lines)
+
     /** [2] 창에 들어가는 만큼 그림 */
     override fun lines(width: Int, height: Int): List<String> {
         val body = drawn?.takeIf { it.first == width }?.second ?: body(width).also { drawn = width to it }
