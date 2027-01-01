@@ -1,21 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 360" width="880" height="360" role="img" aria-labelledby="title">
-  <title id="title">devhaul pack shows a list to choose projects and secret files from</title>
-  <rect width="880" height="360" rx="10" fill="#0f1b1e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 570" width="880" height="570" role="img" aria-labelledby="title">
+  <title id="title">devhaul pack suggests which projects to leave behind</title>
+  <rect width="880" height="570" rx="10" fill="#0f1b1e"/>
   <path d="M0 40V10A10 10 0 0 1 10 0H870A10 10 0 0 1 880 10V40Z" fill="#1a2b2f"/>
   <circle cx="22" cy="20" r="6" fill="#3d5358"/>
   <circle cx="42" cy="20" r="6" fill="#3d5358"/>
   <circle cx="62" cy="20" r="6" fill="#3d5358"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#dbe7e8" xml:space="preserve">
     <text x="24" y="72" fill="#4fd1c5" style="white-space:pre">&gt; devhaul pack projects</text>
-    <text x="24" y="104" style="white-space:pre"><tspan font-weight="700">Choose what to pack</tspan></text>
-    <text x="24" y="146" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> blog            28.2 KB</tspan></text>
-    <text x="24" y="167" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> bootcamp-week1     11 B</tspan></text>
-    <text x="24" y="188" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> bootcamp-week2     11 B</tspan></text>
-    <text x="24" y="209" style="white-space:pre"><tspan fill="#8ba3a7">  ○ old-homework       11 B</tspan></text>
-    <text x="24" y="230" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> shop-api        28.6 KB</tspan></text>
-    <text x="24" y="251" style="white-space:pre"><tspan fill="#4fd1c5">&gt;     </tspan><tspan fill="#56d364">●</tspan><tspan fill="#4fd1c5" font-weight="700"> .env            7 B  secret file</tspan></text>
-    <text x="24" y="272" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> study-board     27.2 KB</tspan></text>
-    <text x="24" y="314" style="white-space:pre"><tspan>  Selected: 5 of 6 projects, 1 of 1 secret file, 84.1 KB</tspan></text>
-    <text x="24" y="335" style="white-space:pre"><tspan fill="#8ba3a7">  ↑↓ move   Space select   A all   Enter continue   Esc cancel</tspan></text>
+    <text x="24" y="104" style="white-space:pre"><tspan font-weight="700">How much do you want to take?</tspan></text>
+    <text x="24" y="146" style="white-space:pre"><tspan>  ○ Play it safe     7 projects, 125.9 KB</tspan></text>
+    <text x="24" y="167" style="white-space:pre"><tspan fill="#4fd1c5">&gt; </tspan><tspan fill="#56d364">●</tspan><tspan fill="#4fd1c5" font-weight="700"> Travel light     4 projects, 124.0 KB</tspan></text>
+    <text x="24" y="188" style="white-space:pre"><tspan>  ○ Take everything  8 projects, 156.3 KB</tspan></text>
+    <text x="24" y="230" style="white-space:pre"><tspan fill="#8ba3a7">  Also leaves projects without Git that look unneeded: almost no code, or a short try</tspan></text>
+    <text x="24" y="251" style="white-space:pre"><tspan fill="#8ba3a7">  untouched for 30 days. They exist only on this computer.</tspan></text>
+    <text x="24" y="293" style="white-space:pre"><tspan fill="#8ba3a7">  ○ old-blog        30.4 KB</tspan></text>
+    <text x="24" y="314" style="white-space:pre"><tspan fill="#8ba3a7">  ○ bootcamp-week1    201 B</tspan></text>
+    <text x="24" y="335" style="white-space:pre"><tspan fill="#8ba3a7">  ○ bootcamp-week2    301 B</tspan></text>
+    <text x="24" y="356" style="white-space:pre"><tspan fill="#8ba3a7">  ○ old-homework     1.5 KB</tspan></text>
+    <text x="24" y="377" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> blog            35.8 KB</tspan></text>
+    <text x="24" y="398" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> portfolio        7.3 KB</tspan></text>
+    <text x="24" y="419" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> shop-api        49.9 KB</tspan></text>
+    <text x="24" y="440" style="white-space:pre"><tspan>  </tspan><tspan fill="#56d364">●</tspan><tspan> study-board     31.0 KB</tspan></text>
+    <text x="24" y="482" style="white-space:pre"><tspan>  Taking (4)   Leaving (4)</tspan></text>
+    <text x="24" y="503" style="white-space:pre"><tspan fill="#ff7b72">  3 of the projects left behind could be lost if you wipe this computer</tspan></text>
+    <text x="24" y="524" style="white-space:pre"><tspan fill="#8ba3a7">  You choose 1 secret file on the next screen</tspan></text>
+    <text x="24" y="545" style="white-space:pre"><tspan fill="#8ba3a7">  ↑↓ move   R reasons   Enter continue   Esc cancel</tspan></text>
   </g>
 </svg>

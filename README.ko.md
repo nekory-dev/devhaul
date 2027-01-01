@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/check.svg" width="880" alt="devhaul check 의 출력: 커밋하지 않은 변경, stash, 푸시하지 않은 커밋, Git 에 없는 프로젝트 등 이 컴퓨터에만 있는 것 9건">
+  <img src="assets/check.svg" width="880" alt="devhaul check 의 화면: 커밋하지 않은 변경, stash, 푸시하지 않은 커밋이 있거나 원격 저장소나 Git 이 없어 이 컴퓨터에만 있는 프로젝트 7개">
 </p>
 
 ## 왜 필요한가
@@ -78,10 +78,10 @@ devhaul unpack devhaul-2026-01-02-0304.haul   # 새 컴퓨터: 어디에 복원�
 ```
 
 <p align="center">
-  <img src="assets/pack.svg" width="880" alt="devhaul pack 이 보여 주는 목록: 프로젝트 6개 중 5개와 .env 파일 1개를 골랐다">
+  <img src="assets/pack.svg" width="880" alt="devhaul pack 의 화면: 프로젝트 4개를 가져가고 4개를 두고 가도록 추천하고, 그중 3개는 잃을 수 있다고 알린다">
 </p>
 
-오래된 프로젝트가 있으면 `pack` 과 `send` 는 두고 가도 될 것을 먼저 추천하고, 이 컴퓨터에만 있는 것을 알려 준다. 그다음 이런 목록을 보여 준다. 화살표로 움직이고 스페이스로 고른다. 한국어 컴퓨터에서는 한국어로 나온다. `.env` 와 키는 거기서 고르거나 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
+오래된 프로젝트가 있으면 `pack` 과 `send` 는 그림처럼 두고 가도 될 것을 먼저 추천하고, `R` 을 누르면 이유를 보여 준다. 그다음 가져갈 프로젝트와 파일을 직접 고른다. 화살표로 움직이고 스페이스로 고른다. 한국어 컴퓨터에서는 한국어로 나온다. `.env` 와 키는 거기서 고르거나 `--with-secrets` 나 `--secret` 을 붙여야 함께 간다. 명령마다 자세한 설명은 [사용 설명서](docs/GUIDE.ko.md)에 있다.
 
 ## 명령어
 
