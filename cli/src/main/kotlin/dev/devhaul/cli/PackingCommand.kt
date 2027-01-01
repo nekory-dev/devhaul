@@ -81,10 +81,10 @@ abstract class PackingCommand(
         val (advice, all) = looking { advise(plan) to plan.withExtras() }
         val named = plan.projects.filter { project -> secrets.any { it.startsWith(project) } }.toSet()
         val menu = AmountMenu(root, plan, advice, named, text, charset)
-        val taking = if (menu.trivial) plan.projects.toSet() else input.pick(menu, terminal) ?: stop(text.cancelled)
+        val taking = if (menu.trivial) plan.projects.toSet() else input.pick(Headed(menu, typed(directory)), terminal) ?: stop(text.cancelled)
         val list = PickList(root, all, secrets, text, charset, taking, advice)
         while (true) {
-            val picked = input.pick(list, terminal) ?: stop(text.cancelled)
+            val picked = input.pick(Headed(list, typed(directory)), terminal) ?: stop(text.cancelled)
             val selection = Selection(root, all.only(picked.projects), picked.secrets, picked = true, all)
             val leaving = advice.projects.filter { it.path !in picked.projects }
             show(selection, leaving)

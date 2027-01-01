@@ -57,7 +57,7 @@ class Check(
         val screen = CheckScreen(text, report, all, charset, terminal.windowWidth())
         val browser = CheckBrowser(text, report, charset)
         if (all || redact || browser.empty || !input.canPick(terminal)) return screen.render()
-        input.pick(browser, terminal)
+        input.pick(Headed(browser, typed(directory)), terminal)
         return screen.summary()
     }
 }

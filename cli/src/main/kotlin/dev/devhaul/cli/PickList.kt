@@ -54,6 +54,7 @@ class PickList(
     private val sizes = rows.maxOf { formatSize(it.size).length }
     private var cursor = 0
     private var top = 0
+    private var page = 1
     private var reasons: ScrollScreen? = null
 
     private fun note(secret: SecretFile) = if (secret.bulk) text.pickSecret else text.pickKey
@@ -83,6 +84,12 @@ class PickList(
             "Escape" -> return Screen.Next.CANCEL
         }
         return Screen.Next.CONTINUE
+    }
+
+    /** 보이는 곳을 넘기고, 커서가 보이는 곳을 벗어나면 가장자리로 옮김 */
+    override fun scroll(lines: Int) = reasons?.scroll(lines) ?: run {
+        top = (top + lines).coerceIn(0, rows.size - page)
+        cursor = cursor.coerceIn(top, top + page - 1)
     }
 
     /** [2] 프로젝트를 빼면 그 안의 비밀 파일도 빼고, 비밀 파일을 고르면 그 프로젝트도 고름 */
@@ -124,6 +131,7 @@ class PickList(
         val loss = lossLines(text, lost, width).takeIf { height >= keys.size + it.size + 8 }.orEmpty()
         val count = foldWords(count(), width - 2).map { fit("  $it", width) }
         val room = (height - keys.size - loss.size - count.size - 4).coerceIn(1, rows.size)
+        page = room
         top = top.coerceIn((cursor - room + 1).coerceAtLeast(0), cursor).coerceAtMost(rows.size - room)
         val names = rows.maxOf { cellWidth(it.label) }
         val shown = rows.subList(top, top + room).mapIndexed { index, row -> draw(row, top + index == cursor, names, width) }

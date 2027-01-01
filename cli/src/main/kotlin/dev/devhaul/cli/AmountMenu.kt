@@ -71,6 +71,8 @@ class AmountMenu(private val root: Path, private val plan: PackPlan, private val
         return Screen.Next.CONTINUE
     }
 
+    override fun scroll(lines: Int) = reasons?.scroll(lines) ?: run { top += lines }
+
     /** 추천을 옮기면 바뀌는 것이 맨 위에 있으므로 목록도 처음으로 돌림 */
     private fun move(by: Int) {
         cursor = (cursor + by).mod(options.size)

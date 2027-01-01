@@ -94,6 +94,23 @@ class CheckBrowserTest {
         }
     }
 
+    @Test
+    fun `휠은 목록만 넘기고 커서는 그대로 둔다`() {
+        val browser = browser(List(40) { Finding(root.resolve("p%02d".format(it)), Problem.ProjectWithoutGit) })
+        browser.text()
+        browser.scroll(3)
+        assertContains(browser.text(), "> ● Danger")
+        assertTrue("p02" !in browser.text() && "p03" in browser.text(), browser.text())
+        browser.scroll(-100)
+        assertContains(browser.text(), "p00")
+        browser.scroll(1000)
+        assertContains(browser.text(), "p39")
+        browser.press("r")
+        browser.text()
+        browser.scroll(3)
+        assertContains(browser.text(), "  4-")
+    }
+
     private class Viewer : UserInput {
         var opened = 0
         override val interactive = true

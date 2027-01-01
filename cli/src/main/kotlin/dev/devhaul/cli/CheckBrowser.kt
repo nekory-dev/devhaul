@@ -58,6 +58,8 @@ internal class CheckBrowser(private val text: Messages, private val report: Repo
 
     private fun open(group: CheckGroup) = ScrollScreen(text.group(group), text.pack, charset) { CheckScreen(text, report, all = true, charset, it).details(group) }
 
+    override fun scroll(lines: Int) = details?.scroll(lines) ?: pager.move(lines)
+
     /** [2] 창에 들어가는 만큼 그림. 창이 낮으면 설명을 빼고 목록을 먼저 보여 줌 */
     override fun lines(width: Int, height: Int): List<String> {
         details?.let { return it.lines(width, height) }
