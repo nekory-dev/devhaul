@@ -30,14 +30,6 @@ interface VerifyMessages {
 
     /** 빌드 도구나 앱이 남긴 말의 제목 */
     fun said(step: Step, tool: BuildTool): String
-
-    /** 로컬 AI. [language] 는 AI 에게 알려 줄 언어의 영어 이름 */
-    val language: String
-    val confirmAi: String
-    val aiReading: String
-    val aiSaid: String
-    val aiStopped: String
-    fun aiModelMissing(model: String): String
 }
 
 object EnglishVerify : VerifyMessages {
@@ -97,15 +89,6 @@ object EnglishVerify : VerifyMessages {
         tool == BuildTool.GRADLE -> "Gradle said:"
         else -> "Maven said:"
     }
-
-    override val language = "English"
-    override val confirmAi =
-        "A local AI is running. Let it explain errors if something fails? It reads only the error, and nothing leaves this computer. [y/N] "
-    override val aiReading = "The local AI is reading the error..."
-    override val aiSaid = "The local AI says (may be wrong):"
-    override val aiStopped = "The local AI did not answer."
-    override fun aiModelMissing(model: String) =
-        "Ollama is running, but the model that devhaul was tested with is missing. To let it explain errors, run: ollama pull $model (2.7 GB)"
 }
 
 object KoreanVerify : VerifyMessages {
@@ -164,13 +147,4 @@ object KoreanVerify : VerifyMessages {
         tool == BuildTool.GRADLE -> "Gradle 이 남긴 말:"
         else -> "Maven 이 남긴 말:"
     }
-
-    override val language = "Korean"
-    override val confirmAi =
-        "로컬 AI 가 켜져 있다. 실패하면 오류를 설명하게 할까? 오류만 읽고, 이 컴퓨터 밖으로 나가지 않는다. [y/N] "
-    override val aiReading = "로컬 AI 가 오류를 읽는 중..."
-    override val aiSaid = "로컬 AI 의 설명 (틀릴 수 있음):"
-    override val aiStopped = "로컬 AI 가 답하지 않았다."
-    override fun aiModelMissing(model: String) =
-        "Ollama 가 켜져 있지만 devhaul 이 시험해 본 모델이 없다. 오류를 설명하게 하려면 실행한다: ollama pull $model (2.7 GB)"
 }
