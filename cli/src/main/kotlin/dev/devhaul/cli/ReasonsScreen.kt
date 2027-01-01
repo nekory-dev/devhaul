@@ -17,8 +17,8 @@ internal fun reasonsScreen(root: Path, advice: Advice, text: PackMessages, chars
         val projects = advice.projects.filter { advice.mark(it) == mark }
         if (projects.isEmpty()) return@flatMap emptyList()
         listOf(bold(fit("${text.mark(mark)} (${projects.size})", width))) + projects.flatMap { project ->
-            val why = wrap(listOf(text.place(project.place)) + text.reasonList(project), width - 6)
-            breakLine(displayName(root, project.path), width - 2).map { "  $it" } + why.flatMap { breakLine(it, width - 6) }.map { gray("      $it") }
+            val why = wrap(text.reasonList(project, advice.now), width - 4)
+            breakLine(displayName(root, project.path), width - 2).map { "  $it" } + why.flatMap { breakLine(it, width - 4) }.map { gray("    $it") }
         } + ""
     }.dropLast(1)
 }

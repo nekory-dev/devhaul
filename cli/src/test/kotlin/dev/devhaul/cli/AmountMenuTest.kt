@@ -10,6 +10,7 @@ import dev.devhaul.core.pack.SecretFile
 import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -75,14 +76,22 @@ class AmountMenuTest {
         assertFalse("looks" in before.substringAfter("blog"))
         for (key in listOf("r", "ㄱ")) {
             menu.press(key)
-            assertContains(menu.text(), "looks unneeded (2)\n  blog\n      on the remote, last commit 2026-01-15, 40 lines of code, worked on 1 day\n  practice\n")
-            assertContains(menu.text(), "looks needed (1)\n  shop\n      only on this computer, last changed 2026-06-15, 2,000 lines of code")
+            assertContains(menu.text(), "looks unneeded (2)\n  blog\n    on remote, committed 151 days ago, 40 lines, 1 day of work\n  practice\n")
+            assertContains(menu.text(), "looks needed (1)\n  shop\n    no remote, edited today, 2,000 lines, 1 day of work")
             // 이유를 보는 동안의 Enter 나 Esc 는 닫기만 한다
             assertEquals(Screen.Next.CONTINUE, menu.press(if (key == "r") "Escape" else "Enter"))
             assertEquals(before, menu.text())
         }
         menu.press("r")
         assertEquals(Screen.Next.CANCEL, menu.press(KeyboardEvent("c", ctrl = true)))
+    }
+
+    @Test
+    fun `필요 없어 보이는 것의 이유는 좁은 창에서도 한 줄이다`() {
+        val status = ProjectStatus(root.resolve("study"), false, Whereabouts.ONLY_HERE, now.minus(Duration.ofDays(300)), Evidence(lines = 2627, days = 2))
+        val screen = reasonsScreen(root, Advice(listOf(status), now), KoreanPack, Charsets.UTF_8)
+        val lines = screen.lines(62, 24).map { it.replace(Regex("\u001B\\[[0-9;]*m"), "") }
+        assertContains(lines, "    원격 없음, 300일 전 수정, 2,627줄, 2일 작업")
     }
 
     @Test
@@ -100,7 +109,7 @@ class AmountMenuTest {
             }
             val all = seen.joinToString("") { it.trim() }
             assertTrue((0..29).all { "long-name-$it" in all }, "$width x $height")
-            assertContains(all, "worked on 1 day")
+            assertContains(all, "1 day of work")
         }
     }
 
