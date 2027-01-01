@@ -42,8 +42,9 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
     }
 }
 
-private const val OPEN = "\u001B[?1049h"
-private const val CLOSE = "\u001B[?1049l"
+/** 보조 화면을 열고, 창보다 긴 줄이 다음 줄로 넘어가 자리가 어긋나지 않게 함 */
+private const val OPEN = "\u001B[?1049h\u001B[?7l"
+private const val CLOSE = "\u001B[?7h\u001B[?1049l"
 private const val HOME = "\u001B[H"
 
 /** 앞에 그린 긴 줄의 나머지를 지우고 다음 줄로 감 */

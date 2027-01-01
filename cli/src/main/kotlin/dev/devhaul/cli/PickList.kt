@@ -54,7 +54,7 @@ class PickList(
     private val sizes = rows.maxOf { formatSize(it.size).length }
     private var cursor = 0
     private var top = 0
-    private var reasons: ReasonsScreen? = null
+    private var reasons: ScrollScreen? = null
 
     private fun note(secret: SecretFile) = if (secret.bulk) text.pickSecret else text.pickKey
 
@@ -78,7 +78,7 @@ class PickList(
             " " -> toggle(rows[cursor])
             // 한글 입력 상태에서 A 자리의 글자
             "a", "A", "ㅁ" -> toggleAll()
-            in REASON_KEYS -> reasons = advice?.let { ReasonsScreen(root, it, text, charset) }
+            in REASON_KEYS -> reasons = advice?.let { reasonsScreen(root, it, text, charset) }
             "Enter" -> if (projects.isNotEmpty()) return Screen.Next.DONE
             "Escape" -> return Screen.Next.CANCEL
         }

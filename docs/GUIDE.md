@@ -13,6 +13,7 @@ devhaul check --redact ~/projects   # hide names, so that you can share the resu
 devhaul check --json ~/projects     # for other programs
 ```
 
+- **In a terminal,** `check` opens a screen to browse the results. Up and Down switch between danger, caution and Docker, Left and Right scroll the list, and R shows the details. With `--all`, `--json` or `--redact`, or when you save the output to a file, you get text.
 - **Language:** English, or Korean on a Korean system. Set `DEVHAUL_LANG` to `en` or `ko` to choose.
 - **Exit code:** `0` when the check finished, even if it found something. `1` when something could not be checked, or when there was no repository or project.
 - **`--redact`** replaces folder, branch, container and volume names with numbers. Counts, kinds of problems and common file names such as `.env` stay, so look over the result before you post it.

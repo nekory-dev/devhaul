@@ -46,6 +46,15 @@ interface Messages {
 
     fun label(severity: Severity): String
 
+    /** 결과를 둘러보는 화면 */
+    fun group(group: CheckGroup): String
+    fun groupHelp(group: CheckGroup): String
+    fun projectCount(count: Int): String
+    fun itemCount(count: Int): String
+    val detailsKey: String
+    val finishKey: String
+    val seeAgain: String
+
     /** 문제를 짧게. 수와 이름은 [detail] 에 둔다 */
     fun title(problem: Problem): String
 

@@ -54,7 +54,7 @@ class MessagesTest {
     ) + FailureReason.entries.map { Problem.CheckFailed(it, "detail") }
 
     private fun everything(messages: Messages) = with(messages) {
-        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses, checked(1), failures(1), dockerNotFound, moreCautions(1), more(1), skipped("a"), nextStep) +
+        listOf(appHelp, installed, checkHelp, folderHelp, jsonHelp, redactHelp, unsupportedSystem, localeWarning, nothingFound, noLosses(1), losses, checked(1), failures(1), dockerNotFound, moreCautions(1), more(1), skipped("a"), nextStep, detailsKey, finishKey, seeAgain, projectCount(1)) + CheckGroup.entries.map { group(it) + groupHelp(it) } +
             listOf(commandWithDashes("a"), allHelp, checkingDocker, progress(CheckProgress(1)), progress(CheckProgress(2, 1))) +
             limits + Severity.entries.map(::label) + FindingKind.entries.mapNotNull(::advice) +
             // `running` 처럼 이름만 있는 내용은 언어를 가릴 수 없어 제목과 함께 본다

@@ -73,6 +73,26 @@ object Korean : Messages {
         Severity.UNKNOWN -> "실패"
     }
 
+    override fun group(group: CheckGroup) = when (group) {
+        CheckGroup.DANGER -> "위험"
+        CheckGroup.CAUTION -> "주의"
+        CheckGroup.DOCKER -> "Docker"
+        CheckGroup.FAILED -> "조사하지 못함"
+    }
+
+    override fun groupHelp(group: CheckGroup) = when (group) {
+        CheckGroup.DANGER -> "이 컴퓨터에만 있다. 옮기지 않고 반납하면 잃는다."
+        CheckGroup.CAUTION -> "잃을 수도 있다. 필요한 것인지 확인하고 챙긴다."
+        CheckGroup.DOCKER -> "DB 와 볼륨은 pack 과 send 로 옮기지 않는다. 필요하면 따로 챙긴다."
+        CheckGroup.FAILED -> "안전한지 알 수 없다. 직접 확인해야 한다."
+    }
+
+    override fun projectCount(count: Int) = "프로젝트 ${count}개"
+    override fun itemCount(count: Int) = "${count}개"
+    override val detailsKey = "R 자세히 보기"
+    override val finishKey = "Enter 끝내기"
+    override val seeAgain = "전부 글로 보려면: devhaul check --all"
+
     override fun title(problem: Problem) = when (problem) {
         Problem.ProjectWithoutGit -> "Git 저장소가 아닌 프로젝트"
         is Problem.NoRemote -> "원격 저장소 없음"

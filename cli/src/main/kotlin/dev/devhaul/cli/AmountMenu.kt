@@ -45,7 +45,7 @@ class AmountMenu(private val root: Path, private val plan: PackPlan, private val
     private var cursor = 0
     private var top = 0
     private var page = 1
-    private var reasons: ReasonsScreen? = null
+    private var reasons: ScrollScreen? = null
 
     /** 어느 것을 골라도 모두 가져가는지. 그러면 물을 것이 없다 */
     val trivial get() = options.all { it.leaving.isEmpty() }
@@ -64,7 +64,7 @@ class AmountMenu(private val root: Path, private val plan: PackPlan, private val
             "ArrowDown" -> move(1)
             "ArrowLeft", "PageUp" -> top = (top - page).coerceAtLeast(0)
             "ArrowRight", "PageDown" -> top += page
-            in REASON_KEYS -> reasons = ReasonsScreen(root, advice, text, charset)
+            in REASON_KEYS -> reasons = reasonsScreen(root, advice, text, charset)
             "Enter" -> return Screen.Next.DONE
             "Escape" -> return Screen.Next.CANCEL
         }

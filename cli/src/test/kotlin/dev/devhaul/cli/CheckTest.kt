@@ -9,6 +9,7 @@ import dev.devhaul.core.check.Finding
 import dev.devhaul.core.check.Problem
 import dev.devhaul.core.git.FakeRepository
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.charset.Charset
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -84,7 +85,7 @@ class CheckTest {
     @Test
     fun `Git 에 없는 프로젝트는 상위 폴더별로 모은다`() {
         listOf("old/a", "old/b", "c").forEach(::project)
-        assertContains(check().stdout, "Git 저장소가 아닌 프로젝트 (3)\n  ● c\n  ● old\n      a, b\n")
+        assertContains(check().stdout, "Git 저장소가 아닌 프로젝트 (3)\n  ● c\n  ● old${File.separator}a\n  ● old${File.separator}b\n")
     }
 
     @Test
