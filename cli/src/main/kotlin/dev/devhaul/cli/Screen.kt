@@ -1,8 +1,13 @@
 package dev.devhaul.cli
 
+import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.input.enterRawMode
+import com.github.ajalt.mordant.rendering.TextColors.brightCyan
 import com.github.ajalt.mordant.terminal.Terminal
+import java.nio.file.Path
+import kotlin.io.path.pathString
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 키를 누르며 고르는 화면. 터미널을 직접 다루지 않는다. */
 interface Screen<T> {
@@ -19,8 +24,27 @@ interface Screen<T> {
 }
 
 /**
+ * 맨 위에 실행한 명령을 적은 화면. 보조 화면에서는 입력한 명령이 보이지 않기 때문이다.
+ * - 창이 낮으면 적지 않는다
+ */
+internal class Headed<T>(val screen: Screen<T>, private val command: String) : Screen<T> by screen {
+    override fun lines(width: Int, height: Int): List<String> {
+        if (height < MIN_HEIGHT) return screen.lines(width, height)
+        return listOf(brightCyan(fit("> $command", width)), "") + screen.lines(width, height - 2)
+    }
+
+    private companion object {
+        const val MIN_HEIGHT = 16
+    }
+}
+
+/** 화면 위에 적을 명령. 폴더를 적지 않았으면 이름만 */
+internal fun CliktCommand.typed(folder: Path) = listOf("devhaul", commandName, printable(folder.pathString)).filter { it.isNotEmpty() }.joinToString(" ")
+
+/**
  * 터미널에 화면을 그리고 키를 받는다. 취소하면 null
  * - 그리는 동안 터미널의 보조 화면을 쓴다. 끝나면 원래 화면으로 돌아가므로, 창의 크기를 바꿔도 그리던 글이 남지 않는다
+ * - 키를 기다리는 동안 창의 크기를 살펴, 바뀌면 바로 다시 그린다
  */
 internal fun <T> Screen<T>.show(terminal: Terminal): T? {
     val themed = Theme.fits(terminal)
@@ -30,11 +54,15 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
         return terminal.enterRawMode().use { keys ->
             var next = Screen.Next.CONTINUE
             while (next == Screen.Next.CONTINUE) {
-                terminal.updateSize()
-                val drawn = terminal.render(lines(terminal.size.width - 2, terminal.size.height).joinToString("\n"))
-                val frame = HOME + drawn.lines().joinToString("") { it + NEXT_LINE } + CLEAR_REST
+                val size = terminal.updateSize()
+                val drawn = terminal.render(lines(size.width - 2, size.height).joinToString("\n"))
+                val frame = HOME + drawn.lines().joinToString("") { it + NEXT_LINE } + CLEAR_REST + HOME
                 terminal.rawPrint(if (themed) Theme.START + Theme.paint(frame) else frame)
-                next = press(keys.readKey())
+                while (true) {
+                    val key = keys.readKeyOrNull(RESIZE_CHECK)
+                    if (key != null) next = press(key)
+                    if (key != null || terminal.updateSize() != size) break
+                }
             }
             picked.takeIf { next == Screen.Next.DONE }
         }
@@ -44,9 +72,13 @@ internal fun <T> Screen<T>.show(terminal: Terminal): T? {
     }
 }
 
+private val RESIZE_CHECK = 50.milliseconds
+
 /** 보조 화면을 열고, 창보다 긴 줄이 다음 줄로 넘어가 자리가 어긋나지 않게 함 */
 private const val OPEN = "\u001B[?1049h\u001B[?7l"
 private const val CLOSE = "\u001B[?7h\u001B[?1049l"
+
+/** 그린 뒤에도 커서를 맨 위에 둠. 창을 줄이면 터미널은 커서가 있는 쪽을 남기고 반대쪽을 잘라 냄 */
 private const val HOME = "\u001B[H"
 
 /** 앞에 그린 긴 줄의 나머지를 배경색으로 지우고 다음 줄로 감 */
