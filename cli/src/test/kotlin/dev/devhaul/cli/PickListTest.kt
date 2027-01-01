@@ -1,14 +1,21 @@
 package dev.devhaul.cli
 
 import com.github.ajalt.mordant.input.KeyboardEvent
+import dev.devhaul.core.pack.Advice
+import dev.devhaul.core.pack.Evidence
 import dev.devhaul.core.pack.PackFile
 import dev.devhaul.core.pack.PackPlan
+import dev.devhaul.core.pack.ProjectStatus
 import dev.devhaul.core.pack.SecretFile
+import dev.devhaul.core.pack.Whereabouts
 import java.nio.charset.Charset
 import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PickListTest {
@@ -58,6 +65,24 @@ class PickListTest {
         list.press("ㅁ")
         assertEquals(Picked(setOf(blog, shop), emptySet()), list.picked)
         assertEquals(Screen.Next.DONE, list.press("Enter"))
+    }
+
+    @Test
+    fun `필요해 보이는지를 적고 이유는 커서가 있는 것만 적는다`() {
+        val now = Instant.parse("2026-06-15T12:00:00Z")
+        val statuses = listOf(
+            ProjectStatus(blog, false, Whereabouts.ONLY_HERE, now - Duration.ofDays(90), Evidence(lines = 20, days = 1)),
+            ProjectStatus(shop, false, Whereabouts.ONLY_HERE, now, Evidence(lines = 1500, days = 4)),
+        )
+        val list = PickList(root, plan(), emptySet(), EnglishPack, Charsets.UTF_8, taking = setOf(shop), advice = Advice(statuses, now))
+        fun screen(height: Int = 24) = list.lines(90, height).joinToString("\n").replace(Regex("\u001B\\[[0-9;]*m"), "")
+        assertContains(screen(), "only on this computer  looks unneeded")
+        assertContains(screen(), "KB  looks needed")
+        assertContains(screen(), "blog: last changed 2026-03-17, 20 lines of code")
+        assertFalse("1,500" in screen())
+        list.press("ArrowDown")
+        assertContains(screen(), "shop: last changed 2026-06-15, 1,500 lines of code, worked on 4 days")
+        for (height in 6..14) assertTrue(list.lines(90, height).size < height, "$height")
     }
 
     @Test

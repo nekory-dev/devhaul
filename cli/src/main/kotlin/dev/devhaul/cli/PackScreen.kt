@@ -70,7 +70,7 @@ internal class PackScreen(
 
     /** 두고 갈 프로젝트. 다시 구할 수 있는지에 따라 나누고, 승인받을 것이므로 줄이지 않음 */
     private fun leftBehind(place: Whereabouts): String? {
-        val names = leaving.filter { it.place == place }.map { "${displayName(root, it.path)} (${text.worked(it)})" }
+        val names = leaving.filter { it.place == place }.map { "${displayName(root, it.path)} (${text.reasons(it)})" }
         return group(text.leftBehind(place), names, names.size, mark = if (place == Whereabouts.ON_REMOTE) layout.minor else layout.danger)
     }
 

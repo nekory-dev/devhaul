@@ -48,3 +48,12 @@ internal fun hasUnpushedTags(repository: Path): Boolean =
 internal fun lastLocalCommit(repository: Path): Instant? =
     GitCommand(repository).lines("for-each-ref", "--sort=-committerdate", "--count=1", "--format=%(committerdate:unix)", "refs/heads")
         .firstOrNull()?.toLongOrNull()?.let(Instant::ofEpochSecond)
+
+/** [4] 로컬 브랜치에 내 커밋이 있는 날의 수. 이름이나 이메일이 지금 설정과 같으면 내 것이고, 설정이 없으면 모두 셈 */
+internal fun countOwnDays(repository: Path): Int {
+    val git = GitCommand(repository)
+    val me = listOf("user.email", "user.name").mapNotNull { git.lines("config", "--get", it, emptyExitCode = 1).firstOrNull() }
+    return git.lines("log", "--branches", "--format=%as%x1f%ae%x1f%an").map { it.split('\u001f') }
+        .filter { (_, email, name) -> me.isEmpty() || email in me || name in me }
+        .distinctBy { it.first() }.size
+}

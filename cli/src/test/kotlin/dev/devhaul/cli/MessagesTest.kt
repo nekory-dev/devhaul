@@ -10,6 +10,7 @@ import dev.devhaul.core.check.Severity
 import dev.devhaul.core.git.UncommittedChanges
 import dev.devhaul.core.git.UnpushedCommits
 import dev.devhaul.core.pack.Amount
+import dev.devhaul.core.pack.Mark
 import dev.devhaul.core.pack.NoteKind
 import dev.devhaul.core.pack.RestoreProblemKind
 import dev.devhaul.core.pack.Whereabouts
@@ -64,8 +65,8 @@ class MessagesTest {
         listOf(help, folderHelp, toHelp, withSecretsHelp, secretHelp, yesHelp, nothingToPack, summary(1, 2, "1 B"), outside) +
             listOf(secrets, stayingTitle, failedTitle, keyOnly, secretHint, limits, more(1), preview, unknownSecret("a"), confirmSecrets(1)) +
             listOf(pickTitle, pickKeys(null), pickEndKeys, pickSecret, pickKey, pickNothing, pickCount(1, 2, 1, 2, "1 B")) +
-            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), secretsLater(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
-            Amount.entries.flatMap { listOf(amount(it), amountHelp(it, 30)) } + Whereabouts.entries.flatMap { listOf(place(it), leftBehind(it)) } +
+            listOf(checkingProjects, amountTitle, amountSize(1, "1 B"), taking(1), leaving(1), linesOfCode(1), daysWorked(1), almostNoCode, hasReadme, hasDeployment, hasSettings, secretsLater(1), moveKeys(null), lastCommit("a"), lastChange("a"), neverWorked, approveLoss(1), approveLeaving(1)) +
+            Mark.entries.map(::mark) + Amount.entries.flatMap { listOf(amount(it), amountHelp(it, 30)) } + Whereabouts.entries.flatMap { listOf(place(it), leftBehind(it)) } +
             listOf(confirmNeeded, cancelled, previewHelp, askFolder, noFolder, password(1), passwordAgain, tryAgain, nothingWritten, passwordMismatch, passwordTooShort(1), passwordUnreadable) +
             listOf(packing("a"), verifying, done("a", 1, "1 B"), keepPassword, changed("a"), destinationInside("a"), failed("a"), verifyFailed) +
             NoteKind.entries.map(::note) + NoteKind.entries.map(::reason)
